@@ -47,7 +47,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
 .state.ok{background:var(--ok);color:#fff}.state.stale{background:var(--warn);color:#2a1d0c}.state.fault{background:#555;color:#fff}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
 .stat{border-top:3px solid var(--line);padding-top:6px}
-#ptSt{display:block}.pgrp+.pgrp{margin-top:14px}.pgh{font-weight:700;font-size:15px;margin-bottom:6px}.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+#ptSt,#poSt{display:block}.pgrp+.pgrp{margin-top:14px}.pgh{font-weight:700;font-size:15px;margin-bottom:6px}.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .g3 .stat b{font-size:20px}
 .pgrp.tint .stat span,.pgrp.tint .stat b small{color:inherit;opacity:.85}
 .stat b{display:block;font-size:24px;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -543,7 +543,9 @@ function render(msg){
   age('po',[7],+info.ti||60);
   const o=pts(recent,7,tC), ol=o[o.length-1], od=o.filter(x=>x.t>=day);
   $('poNow').innerHTML=nowV('Outdoor',ol?num(ol.v):'--',' '+tU());
-  $('poSt').innerHTML=od.length?stat(num(od.reduce((a,b)=>b.v>a.v?b:a).v)+'<small> '+tU()+'</small>','24 h max')+stat(num(od.reduce((a,b)=>b.v<a.v?b:a).v)+'<small> '+tU()+'</small>','24 h min')+stat(num(od.reduce((a,b)=>a+b.v,0)/od.length)+'<small> '+tU()+'</small>','24 h average'):'';
+  { let mx='--',mn='--',av='--';
+    if(od.length){mx=num(od.reduce((a,b)=>b.v>a.v?b:a).v); mn=num(od.reduce((a,b)=>b.v<a.v?b:a).v); av=num(od.reduce((a,b)=>a+b.v,0)/od.length);}
+    $('poSt').innerHTML=`<div class="pgrp tint" style="color:var(--s2)"><div class="pgh"><span class="key" style="background:var(--s2)"></span>Outdoor</div><div class="g3">`+stat(mx+'<small> '+tU()+'</small>','24 h max')+stat(mn+'<small> '+tU()+'</small>','24 h min')+stat(av+'<small> '+tU()+'</small>','24 h average')+'</div></div>'; }
   age('pb',[4],+info.ti||60);
   const b=recent.filter(r=>r[4]!=null).pop();
   $('pbNow').innerHTML=nowV('Battery',b?num(b[4],2):'--',' V')+nowV('Charge',b&&b[5]!=null?Math.round(b[5]):'--','%')+nowV('Signal at hub',b&&b[6]!=null?num(b[6],0):'--',' dBm');
