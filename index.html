@@ -96,9 +96,10 @@ details form{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-top
 .now .v{font-size:clamp(36px,9vw,56px);font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums;white-space:nowrap}
 .now .v small{font-size:.4em;font-weight:600;color:var(--mute)}
 .now .k{font-size:13px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.05em}
-#ptNow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 16px;container-type:inline-size}
-#ptNow .v{font-size:clamp(26px,13cqi,96px);line-height:1;overflow:hidden}
-#ptNow .v small{font-size:.38em}
+.now.fit{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px 16px}
+.now.fit .v{line-height:1;overflow:hidden}
+.now.fit .v small{font-size:.38em}
+.now.fit .k{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wide{grid-column:1/-1}
 #fCfg,#fAdd{grid-template-columns:minmax(0,1fr)}
 .tabs a.add{opacity:.6;font-weight:600}
@@ -368,7 +369,7 @@ for(const id in PANELS){
   P.hist=[];
   $(id).innerHTML=`
     <div class="cardhead"><h2>${P.title}</h2><span class="state" id="${id}Age">loading</span></div>
-    <div class="now" id="${id}Now"></div>
+    <div class="now fit" id="${id}Now"></div>
     <div class="row" style="justify-content:space-between;margin-top:14px">
       <div class="seg" role="group" aria-label="Time range" id="${id}Rg">
         <button data-r="6h">6h</button><button data-r="12h">12h</button><button data-r="24h">24h</button><button data-r="custom">Dates</button>
@@ -490,13 +491,15 @@ async function loadPanel(id){
 const pts=(list,f,cv)=>list.filter(r=>r[f]!=null).map(r=>({t:r.t,v:cv(r[f])}));
 function near(p,t,tol){let best=null,d=Infinity; for(const x of p){const k=Math.abs(x.t-t); if(k<d){d=k;best=x;}} return d<=tol?best:null;}
 const stat=(v,l)=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`;
-// Current probe temperatures: as big as fits (up to 96 px), both the same size.
+// Current values: as big as fits (up to 80 px), same size within a panel.
 function fitNow(){
-  const vs=[...document.querySelectorAll('#ptNow .v')]; if(!vs.length) return;
-  let px=Math.min(96,Math.max(26,Math.floor($('ptNow').clientWidth*.25)));
-  const fits=()=>vs.every(v=>v.scrollWidth<=v.clientWidth+1);
-  vs.forEach(v=>v.style.fontSize=px+'px');
-  while(px>26&&!fits()){px-=2; vs.forEach(v=>v.style.fontSize=px+'px');}
+  for(const box of document.querySelectorAll('.now.fit')){
+    const vs=[...box.querySelectorAll('.v')]; if(!vs.length||!box.clientWidth) continue;
+    let px=Math.min(box.id==='pbNow'?56:80,Math.max(24,Math.floor(box.clientWidth/vs.length*.5)));
+    const fits=()=>vs.every(v=>v.scrollWidth<=v.clientWidth+1);
+    vs.forEach(v=>v.style.fontSize=px+'px');
+    while(px>24&&!fits()){px-=2; vs.forEach(v=>v.style.fontSize=px+'px');}
+  }
 }
 addEventListener('resize',()=>fitNow());
 const nowV=(k,v,u)=>`<div><div class="k">${k}</div><div class="v">${v}<small>${u}</small></div></div>`;
@@ -526,7 +529,6 @@ function render(msg){
     $('ptSt').insertAdjacentHTML('beforeend',`<div class="pgrp tint" style="color:${s.c}"><div class="pgh"><span class="key" style="background:${s.c}"></span>${esc(s.name)}</div><div class="g3">`+stat(mx+'<small> '+tU()+'</small>','24 h max')+stat(mn+'<small> '+tU()+'</small>','24 h min')+stat(av+'<small> '+tU()+'</small>','24 h average')+'</div></div>');
   }
 
-  fitNow();
 
   // Weight: now and the change over the last 24 hours.
   age('pw',[3],+info.wi||60);
@@ -548,7 +550,8 @@ function render(msg){
     $('poSt').innerHTML=`<div class="pgrp tint" style="color:var(--s2)"><div class="pgh"><span class="key" style="background:var(--s2)"></span>Outdoor</div><div class="g3">`+stat(mx+'<small> '+tU()+'</small>','24 h max')+stat(mn+'<small> '+tU()+'</small>','24 h min')+stat(av+'<small> '+tU()+'</small>','24 h average')+'</div></div>'; }
   age('pb',[4],+info.ti||60);
   const b=recent.filter(r=>r[4]!=null).pop();
-  $('pbNow').innerHTML=nowV('Battery',b?num(b[4],2):'--',' V')+nowV('Charge',b&&b[5]!=null?Math.round(b[5]):'--','%')+nowV('Signal at hub',b&&b[6]!=null?num(b[6],0):'--',' dBm');
+  $('pbNow').innerHTML=nowV('Battery',b?num(b[4],2):'--',' V')+nowV('Charge',b&&b[5]!=null?Math.round(b[5]):'--','%')+nowV('Signal',b&&b[6]!=null?num(b[6],0):'--',' dBm');
+  fitNow();
   $('pbSt').innerHTML='';
 
   for(const id in PANELS){$(id+'Msg').textContent=msg||(fetchedAt?'Checked '+tm(new Date(fetchedAt))+'. Refreshes every 5 minutes.':''); loadPanel(id);}
@@ -666,6 +669,7 @@ function route(){
   $('hiveView').classList.toggle('hide',setup); $('setupView').classList.toggle('hide',!setup);
   $('connect').classList.toggle('hide',!setup);
   if(setup){$('sub').textContent=hives.length?'Hive setup over Bluetooth':'Start here: connect to your first hive'; return;}
+  requestAnimationFrame(fitNow);
   load();
 }
 addEventListener('hashchange',route);
