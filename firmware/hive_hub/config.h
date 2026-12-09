@@ -13,8 +13,9 @@
 #define TEMP_MINUTES       30
 #define WEIGHT_MINUTES     60
 
-// One line per hive: hive number (HIVE_NUMBER in that node's config.h), name shown in the
-// app, and that hive's ThingSpeak Write API Key (from secrets.h). Up to 8 hives.
+// One line per hive: hive number (set on the node over Bluetooth, or HIVE_NUMBER in its
+// config.h), a fallback name (the name set in the app over Bluetooth wins), and that hive's
+// ThingSpeak Write API Key (from secrets.h). Up to 8 hives.
 struct HiveCfg { uint8_t number; const char *name; const char *writeKey; };
 static const HiveCfg HIVES[] = {
   { 1, "Hive 1", TS_WRITE_KEY_HIVE1 },

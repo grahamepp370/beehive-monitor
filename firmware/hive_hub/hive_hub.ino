@@ -12,7 +12,7 @@
 // ThingSpeak fields (one channel per hive):
 //   1 Temperature probe 1 (°C)   2 Temperature probe 2 (°C)   3 Weight (kg)
 //   4 Battery (V)                5 Battery (%)                6 Signal at the hub (dBm)
-//   status: n=<hive name>;fw=<node firmware>;ti=<temp minutes>;wi=<weight minutes>[;lb=1][;nc=1]
+//   status: n=<hive name>;p1=<probe 1 name>;p2=<probe 2 name>;fw=<node firmware>;ti=<temp minutes>;wi=<weight minutes>[;lb=1][;nc=1]
 //
 // Board: your XIAO from the esp32 board package (Espressif) 3.x. No extra libraries.
 
@@ -109,7 +109,11 @@ bool postOne(const Pending &p) {
   if (r.flags & RF_WEIGHT) u += "&field3=" + String(r.weightG / 1000.0, 2);
   if (r.flags & RF_BATT) { u += "&field4=" + String(r.battMv / 1000.0, 2); u += "&field5=" + String(batteryPct(r.battMv)); }
   if (p.rssi) u += "&field6=" + String(p.rssi);
-  String st = "n=" + String(c->name) + ";fw=" + r.fwMajor + "." + r.fwMinor + ";ti=" + TEMP_MINUTES + ";wi=" + WEIGHT_MINUTES;
+  // Names come from the node (set in the app over Bluetooth); config.h's name is the fallback.
+  auto txt = [](const char *f, size_t n) { char b[32]; size_t k = n < sizeof b ? n : sizeof b - 1; memcpy(b, f, k); b[k] = 0; return String(b); };
+  String nm = txt(r.name, sizeof r.name), p1 = txt(r.p1, sizeof r.p1), p2 = txt(r.p2, sizeof r.p2);
+  if (!nm.length()) nm = c->name;
+  String st = "n=" + nm + ";p1=" + p1 + ";p2=" + p2 + ";fw=" + r.fwMajor + "." + r.fwMinor + ";ti=" + TEMP_MINUTES + ";wi=" + WEIGHT_MINUTES;
   if (r.flags & RF_LOWBATT) st += ";lb=1";
   if (r.flags & RF_NOCAL) st += ";nc=1";
   u += "&status=" + urlEncode(st);

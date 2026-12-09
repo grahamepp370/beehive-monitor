@@ -5,7 +5,7 @@
 #include <stdint.h>
 
 #define HIVE_MAGIC     0x48495645UL   // "HIVE": ignore any other ESP-NOW traffic nearby
-#define HIVE_PROTO     1
+#define HIVE_PROTO     2
 
 #define MSG_READING    1   // node -> hub: one set of readings
 #define MSG_ACK        2   // hub -> node: got it (plus settings for the node)
@@ -32,6 +32,9 @@ typedef struct __attribute__((packed)) {
   int32_t  weightG;   // grams
   uint16_t battMv;    // millivolts
   uint8_t  fwMajor, fwMinor;
+  char     name[24];  // hive name, set from the app over Bluetooth (zero-terminated)
+  char     p1[16];    // probe 1 name
+  char     p2[16];    // probe 2 name
 } HiveReading;
 
 typedef struct __attribute__((packed)) {
