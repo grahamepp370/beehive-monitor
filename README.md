@@ -13,13 +13,14 @@ ThingSpeak in the middle and an installable web app on GitHub Pages.
 └───────────────────────────┘
 ```
 
-- **Node** (`firmware/hive_node`): wakes every hour, reads both probes and the battery; every
-  4 hours also weighs the hive. Sends by ESP-NOW, waits for the hub's "got it", sleeps.
+- **Node** (`firmware/hive_node`): wakes every 30 minutes, reads both probes and the battery;
+  every hour also weighs the hive. A Setup button on the box wakes it into Bluetooth setup
+  for the app (tare, set the weight in lb, live readings). Sends by ESP-NOW, waits for the hub's "got it", sleeps.
   If the hub doesn't answer, it keeps up to 48 readings and sends them later with their real times.
 - **Hub** (`firmware/hive_hub`): on house WiFi, answers the node and posts to ThingSpeak.
   It also tells the node how often to measure, so you change the schedule on the hub (indoors)
   and never have to open up the node.
-- **App** (`index.html`): https://grahamepp370.github.io/beehive-monitor/
+- **App** (`index.html`, "Swarm Spy"): https://grahamepp370.github.io/beehive-monitor/
 
 **Channel matching is automatic.** ESP-NOW only works when both boards are on the same WiFi
 channel, and the hub has to use whatever channel your router picks. The hub tells the node its
@@ -37,7 +38,8 @@ More detail: [wiring](docs/wiring.md) · [calibrating the scale](docs/calibratio
 | 18650 Li-ion cell (protected if possible) + single holder | solder the holder to the BAT+/BAT− pads |
 | 2 × DS18B20 waterproof stainless probes | 3 m leads are handy |
 | 4 × 100 kg 4-wire load cells + HX711 board | plus a small junction box |
-| Resistors: 2 × 1 MΩ, 4.7 kΩ, 10 kΩ; one 100 nF capacitor | |
+| Resistors: 2 × 1 MΩ, 100 kΩ, 4.7 kΩ, 10 kΩ; one 100 nF capacitor | |
+| Waterproof momentary push button | the Setup button on the box |
 | Weatherproof box, cable glands | |
 
 ## Setting it up
@@ -52,7 +54,8 @@ More detail: [wiring](docs/wiring.md) · [calibrating the scale](docs/calibratio
 ### 2. Arduino IDE
 
 - Boards Manager: **esp32 by Espressif Systems**, version 3.x.
-- Library Manager: **OneWire** and **DallasTemperature** (for the node).
+- Library Manager: **OneWire** and **DallasTemperature** (for the node). Bluetooth comes with the board package.
+- For the node, set **Tools > Partition Scheme** to "Huge APP (3MB No OTA)" if the upload says the sketch is too big (Bluetooth + WiFi is large).
 - Board: **XIAO_ESP32C6** for the node; your XIAO model for the hub. Leave "USB CDC On Boot" **Enabled**.
 
 ### 3. Hub
@@ -72,25 +75,28 @@ More detail: [wiring](docs/wiring.md) · [calibrating the scale](docs/calibratio
 
 ### 5. App
 
-Open https://grahamepp370.github.io/beehive-monitor/ on your phone, open **Settings and data
-source** at the bottom, and enter the Channel ID and Read API Key. Name the probes and pick kg
-or lb while you're there. On Android, **Install app** puts it on the home screen; on iPhone use
+Open https://grahamepp370.github.io/beehive-monitor/ on your phone, open **Hive settings** at
+the bottom, and enter the Channel ID and Read API Key. Name the hive and the probes while
+you're there. On Android, **Install app** puts it on the home screen; on iPhone use
 Share > Add to Home Screen.
 
-Three tabs:
-- **Temperature**: both probes, 24 h max/min, history with the 32 to 36 °C brood range shaded.
-- **Weight**: hive weight, change since yesterday / 7 days / 30 days, and a warning banner for
-  a sudden drop of 1.5 kg or more (an inspection, a harvest, or a swarm).
-- **Battery**: voltage, charge, signal strength at the hub, and a trend estimate of days left.
+One tab per hive (tap **+ Hive** to add one; rename it in Hive settings), then **Setup**:
+- **Temperature**: both probes on one plot, with 24 h max / min / average for each underneath
+  and the 32 to 36 °C brood range shaded.
+- **Weight** (lb, or kg in Hive settings): now, change over the last 24 h, and a warning
+  banner for a sudden drop of about 3 lb or more (an inspection, a harvest, or a swarm).
+- **Hive battery**: voltage plot, charge and signal strength at the hub.
+- **Setup**: connects to the node over Bluetooth after you press its Setup button: live
+  readings, tare, set the current weight, first-time calibration.
 
-Every tab has 24 h / 7 d / 30 d / 1 y / custom dates, a touch crosshair, and **Download CSV**.
+Every plot has 6 h / 12 h / 24 h / custom dates, a touch crosshair, and **Download CSV**.
 
 ## Changing how often it measures
 
 Edit `TEMP_MINUTES` and `WEIGHT_MINUTES` in `firmware/hive_hub/config.h` and reflash the
 **hub**. The node picks up the new schedule after its next reading. Weight is taken every Nth
 temperature reading, so make the weight time a multiple of the temperature time.
-See [battery.md](docs/battery.md) for what it costs (not much).
+See [battery.md](docs/battery.md) for a comparison of rates and battery life in a prairie winter.
 
 ## More hives
 

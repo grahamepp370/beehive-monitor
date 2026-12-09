@@ -1,61 +1,69 @@
-# Battery life estimate
+# Battery life on one 18650, Saskatchewan edition
 
-Short answer: **the readings cost very little. The 18650 is limited mostly by its own
-self-discharge and by the cold, not by how often the node measures.** Hourly temperature
-and 4-hourly weight should run well over a year on one charge, and even every 15 minutes /
-hourly should get about a year.
+These numbers are estimates from data sheets, not measurements. Measure the real sleep current
+once (see the end of this page) to firm them up.
 
-These are estimates from data sheet figures, not measurements. Measure the real sleep
-current once (see the end) to firm them up.
+The short version: **the 18650's own slow self-drain and the winter cold cost more than taking
+readings does.** How often the node samples matters, but less than you'd think.
 
-## What one wake costs
+## Estimates
 
-| | Time awake | Average current | Charge |
-|---|---|---|---|
-| Temperature + battery + send | about 0.8 s (start-up, 375 ms probe conversion, ESP-NOW send and answer) | about 40 mA | **0.009 mAh** |
-| Weight, extra | about 1.8 s (HX711 settles 0.45 s, then 18 readings at 10 per second) | about 35 mA with 1000 Ω cells (60 mA with 350 Ω) | **0.018 mAh** (0.03) |
-| Sleeping, all the time | | about 20 µA: XIAO ESP32-C6 15 µA, divider 2 µA, probes 1.5 µA, HX711 off <1 µA | **0.48 mAh per day** |
+| Temperature / weight every | Node uses per day | Per day, everything included | Estimated life | 6 h plot shows |
+|---|---|---|---|---|
+| 60 min / 4 h | 0.32 mAh | 2.4 mAh | **about 2 years** (790 days) | 6 temps, 1 or 2 weights |
+| 60 min / 60 min | 0.65 mAh | 2.7 mAh | about 1.9 years (700 days) | 6 temps, 6 weights |
+| **30 min / 60 min (default)** | 0.86 mAh | 2.9 mAh | **about 1.8 years** (650 days) | 12 temps, 6 weights |
+| 15 min / 60 min | 1.3 mAh | 3.4 mAh | about 1.5 years (560 days) | 24 temps, 6 weights |
+| 10 min / 30 min | 2.2 mAh | 4.2 mAh | about 1.2 years (450 days) | 36 temps, 12 weights |
 
-## Per day, and how long a cell lasts
+"Everything included" adds 0.48 mAh a day of deep sleep, 1.5 mAh a day of self-discharge, and
+0.1 mAh a day for Bluetooth setup visits and for the node searching for the hub when it's unplugged.
 
-A good 3000 mAh 18650, used down to 3.4 V (about 85%, then the node stops weighing to save
-itself), and derated 30% for a prairie winter: about **1800 mAh**. Li-ion also loses roughly
-2% a month on its own, about **2 mAh a day**, which is more than the node uses.
+**Recommendation: 30 min / 60 min.** The 6 h and 12 h plots have enough points to be worth
+looking at, a swarm shows up within the hour, and it still gets about a year and a half on a
+charge. Make a habit of charging the cell **every fall before the cold sets in**, so it never
+goes into a winter half empty. To change the rates, edit `TEMP_MINUTES` and `WEIGHT_MINUTES` in
+`firmware/hive_hub/config.h` and reflash the hub only.
 
-| Temperature / weight every | Node uses per day | With self-discharge | Days on 1800 mAh |
-|---|---|---|---|
-| **60 / 240 min (default)** | 0.8 mAh | 2.8 mAh | **about 640 days** |
-| 30 / 120 min | 1.1 mAh | 3.1 mAh | about 580 days |
-| 15 / 60 min | 1.8 mAh | 3.8 mAh | about 480 days |
-| 10 / 30 min | 2.6 mAh | 4.6 mAh | about 390 days |
+## What went into it
 
-So it's your call on how detailed you want the charts. 30 / 120 costs almost nothing extra
-and makes the weight chart nicer (you'd see a swarm to within 2 hours).
+| | |
+|---|---|
+| Cell | a good 3000 mAh 18650 (Samsung 30Q, LG HG2, Molicel P30B). Usable down to the node's 3.4 V cut-off: about 85% = 2550 mAh. |
+| Winter | Nov to Mar, box at −15 °C on average and down to −40 °C in cold snaps. A Li-ion cell doesn't *lose* charge in the cold, but its voltage sags and it reaches the cut-off sooner. Budgeting about 25% of the capacity as "can't use it in a cold snap" leaves **about 1900 mAh** to plan on. |
+| Self-discharge | about 1.5% a month averaged over the year (less in the cold, more in summer heat): 1.5 mAh a day. This is the single biggest cost. |
+| Deep sleep | about 20 µA: XIAO ESP32-C6 15 µA, battery divider 2 µA, probes 1.5 µA, HX711 switched off <1 µA. |
+| Temperature reading | about 0.8 s awake at about 40 mA: 0.009 mAh |
+| Weight reading (extra) | about 1.8 s at about 35 mA with 1000 Ω load cells: 0.018 mAh (0.03 with 350 Ω cells) |
+| Bluetooth setup visit | about 5 min at about 40 mA: about 3 mAh each. A few visits a month is nothing. |
 
-## Things that would change this
+## Saskatchewan-specific things to know
 
-- **Sleep current higher than the data sheet.** Most often an LED on a module, or the HX711
-  not powering down (that would be about 15 mA, flat in a week). The 10 kΩ pull-up on SCK and
-  the firmware's pin hold are there to stop exactly this.
-- **The hub being off.** The node then searches all 13 WiFi channels, about 2 s of radio.
-  It only does the full search every 4th wake while the hub is missing, so a hub unplugged for
-  a week costs about a day of battery.
-- **Deep cold.** Below about −20 °C the cell's voltage sags under load and the node may
-  restart instead of sending. Insulate the box or keep it against the hive.
+- **Don't charge the cell below 0 °C.** Charging Li-ion in the cold damages it. Bring the node
+  (or the cell) inside to charge.
+- **Cold snaps can trigger "battery low" early.** At −30 °C or colder the voltage can dip below
+  3.4 V while there's still plenty of charge. The node then stops weighing and reads every
+  3 hours until it warms up again. That protects the cell and does no harm, but the app will
+  show the low-battery banner.
+- **Keep the box warm and out of the wind.** Mount it against the hive body, inside the winter
+  wrap if you use one. A few degrees warmer makes a real difference.
+- **Pick a cell rated for cold discharge.** The cells named above are fine to −20 °C and keep
+  working colder at the tiny currents this node draws.
+- **Signal in winter:** snow and frost on the box and hive cut the 2.4 GHz range a bit. If the
+  Battery card's "Signal at hub" is near −90 dBm in summer, fit the external antenna before
+  winter.
 
 ## Low battery behaviour (built into the firmware)
 
 | Battery | What the node does |
 |---|---|
 | above 3.40 V | normal |
-| below 3.40 V | stops weighing, temperature every 3 hours, app shows a red "Battery low" banner |
+| below 3.40 V | stops weighing, temperature every 3 hours, app shows a red "battery low" banner |
 | below 3.15 V | one reading a day until it's charged |
-
-The app's Battery tab draws the voltage over time and gives a trend estimate of the days left
-until 3.4 V once it has a week of data.
 
 ## Measuring the sleep current (optional, 10 minutes)
 
-Put a multimeter on its mA (or µA) range in series with the battery's + wire, after the node
-has gone to sleep (about 15 seconds after RESET with no USB plugged in, or a few seconds after typing `exit`).
-Expect 15 to 30 µA. Anything over 100 µA means something is staying powered.
+Put a multimeter on its mA (or µA) range in series with the battery's + wire, after the node has
+gone to sleep (press RESET with no USB plugged in, wait 6 minutes for Bluetooth setup to time out,
+or tap "Done: back to sleep" in the app). Expect 15 to 30 µA. If it's 50 µA, take about 15% off
+the lives above. Anything over 100 µA means something is staying powered (usually the HX711).

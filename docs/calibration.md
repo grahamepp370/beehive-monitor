@@ -1,5 +1,24 @@
 # Calibrating the scale (and checking the probes)
 
+## From your phone (Swarm Spy app, Setup tab)
+
+1. Press the **Setup** button on the box (or RESET on the board). The node stays awake for
+   5 minutes (20 while the app is connected).
+2. In Swarm Spy, open **Setup** and tap **Connect by Bluetooth**. Pick **SwarmSpy Hive 1**.
+   On an iPhone use the Bluefy browser; Safari has no Bluetooth.
+3. You see the live weight, both probes, the battery and the link to the hub.
+4. **First time:** platform empty, tap **Tare**. Put a known weight in the middle, open
+   *First-time calibration*, enter it (lb) and tap **Calibrate**. Then move the weight to each
+   corner: the live weight should agree within about 1%.
+5. **Later, with the hive on:** if you know what the hive weighs, enter it under
+   *Current weight* and tap **Set weight**. That moves the zero and keeps the calibration.
+6. **Send a reading now** checks the link to the hub. **Done** puts the node back to sleep.
+
+## From a laptop over USB
+
+The same jobs, plus a probe check, from the Arduino Serial Monitor. The rest of this page
+describes that route.
+
 Do this once, on the finished platform, **before** the hive goes on it. Do it in the garage
 or at the bee yard, wherever is easier, as long as the platform is level. The calibration is
 saved in the XIAO's flash: it survives battery changes and reflashing the firmware (unless you
@@ -8,7 +27,7 @@ pick "Erase All Flash" when uploading).
 ## What you need
 
 - A laptop with the Arduino IDE, the USB-C cable.
-- A **known weight of 20 to 50 kg**. The more accurate, the better the scale. Ideas:
+- A **known weight of 20 to 50 kg** (45 to 110 lb). The more accurate, the better the scale. Ideas:
   - Two 20 L water jugs, filled and weighed on a good scale (water is 1 kg per litre, plus the jug).
   - Bags of feed, salt or concrete weighed at the farm store.
   - Gym plates, which are marked.

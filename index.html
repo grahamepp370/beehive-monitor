@@ -86,63 +86,114 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);padding:0 16px 24
 details{margin-top:14px;font-size:14px}
 summary{cursor:pointer;font-weight:600;color:var(--mute);min-height:32px}
 details form{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-top:8px;align-items:end}
+.stat b small{font-size:.6em;font-weight:600;color:var(--mute)}
+.cardhead{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between}
+.cardhead h2{margin:0}
+.now{display:flex;flex-wrap:wrap;gap:4px 24px;align-items:baseline;margin-top:10px}
+.now .v{font-size:clamp(36px,9vw,56px);font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums;white-space:nowrap}
+.now .v small{font-size:.4em;font-weight:600;color:var(--mute)}
+.now .k{font-size:13px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.05em}
+.wide{grid-column:1/-1}
+#hs{grid-template-columns:minmax(0,1fr)}
+.tabs a.add{opacity:.6;font-weight:600}
+fieldset{border:1px solid var(--line);border-radius:12px;padding:12px 14px 14px;margin:0;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+legend{font-weight:700;padding:0 6px}
+.steps{margin:0;padding-left:20px;font-size:14px;color:var(--mute)}
+@media(min-width:900px){#hiveView{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 </style>
 </head>
 <body>
 <header>
   <div class="brand"><img src="icon-192.png" alt="" width="52" height="52"><div><h1>Swarm Spy</h1><p id="sub">Live from ThingSpeak</p></div></div>
-  <button id="install" class="hide" style="border-color:#fff;color:#fff">Install app</button>
+  <div class="row" style="gap:10px">
+    <button id="install" class="hide" style="border-color:#fff;color:#fff">Install app</button>
+    <button class="main hide" id="connect" style="background:#fff;border-color:#fff;color:var(--hdr)">Connect by Bluetooth</button>
+  </div>
 </header>
-<nav class="tabs" aria-label="Views">
-  <a href="#temp" data-v="temp">Temperature</a>
-  <a href="#weight" data-v="weight">Weight</a>
-  <a href="#battery" data-v="battery">Battery</a>
+<nav class="tabs" aria-label="Hives">
+  <span id="hiveTabs" style="display:contents"></span>
+  <a href="#add" class="add" aria-label="Add a hive">+ Hive</a>
+  <a href="#setup" id="tabSetup">Setup</a>
 </nav>
 
-<main>
+<!-- ===== one hive, live from ThingSpeak ===== -->
+<main id="hiveView">
+  <div id="banners" class="wide" style="display:grid;gap:10px"></div>
+  <section class="card" id="pt"></section>
+  <section class="card" id="pw"></section>
+  <section class="card wide" id="pb"></section>
+  <section class="card wide">
+    <details id="hsBox">
+      <summary style="font-size:16px">Hive settings: name, ThingSpeak channel, probe names, units</summary>
+      <form id="hs" autocomplete="off" style="margin-top:12px">
+        <fieldset><legend>This hive</legend>
+          <label>Hive name <em>Shown on the tab, e.g. "Back fence" or "Hive 2".</em><input id="hsName" maxlength="24"></label>
+          <label>Probe 1 name<input id="hsP1" maxlength="24" placeholder="Probe 1"></label>
+          <label>Probe 2 name<input id="hsP2" maxlength="24" placeholder="Probe 2"></label>
+        </fieldset>
+        <fieldset><legend>ThingSpeak channel for this hive</legend>
+          <label>Channel ID<input id="hsCh" inputmode="numeric" spellcheck="false"></label>
+          <label>Read API Key <em>Read key only. Never the Write key.</em><input id="hsKey" spellcheck="false" autocapitalize="characters"></label>
+        </fieldset>
+        <fieldset><legend>Units (all hives)</legend>
+          <label>Weight in <em>Temperatures are always °C.</em><select id="hsWu"><option value="lb">lb</option><option value="kg">kg</option></select></label>
+        </fieldset>
+        <div class="row"><button class="main">Save</button><button type="button" id="hsDel">Remove this hive</button><span class="msg" id="hsMsg" style="margin:0"></span></div>
+      </form>
+    </details>
+  </section>
+</main>
+
+<!-- ===== Setup: the hive node over Bluetooth ===== -->
+<main id="setupView" class="hide">
+  <div id="nobt" class="banner hide wide">
+    This browser can't use Bluetooth. Open this page in <b>Chrome</b> or <b>Edge</b> on a computer or Android phone.
+    On an iPhone, use the free <b>Bluefy</b> browser app.
+  </div>
   <section class="card hero" aria-live="polite">
-    <div id="banners" style="display:grid;gap:10px"></div>
-    <div class="row" style="justify-content:space-between;align-items:flex-start">
-      <div class="lbl" id="heroLbl">Inside the hive</div>
-      <span class="state" id="age">loading</span>
+    <div class="cardhead"><h2 id="bName">Hive node</h2><span class="state" id="bState">offline</span></div>
+    <ol class="steps" id="bHow">
+      <li>Press the <b>Setup</b> button on the hive's electronics box (or RESET on the board).</li>
+      <li>Within 5 minutes, tap <b>Connect by Bluetooth</b> above and pick <b>SwarmSpy Hive …</b>.</li>
+    </ol>
+    <div class="now">
+      <div><div class="k">Weight now</div><div class="v" id="bW">--<small id="bWu"> lb</small></div></div>
     </div>
-    <div class="big" id="big"></div>
-    <div class="grid" id="stats"></div>
-    <p class="note" id="heroNote"></p>
-    <div class="row" style="justify-content:space-between">
-      <span class="msg" id="msg" style="margin:0"></span>
-      <button id="refresh">Refresh</button>
+    <div class="grid">
+      <div class="stat"><b id="bT1">--</b><span>Probe 1</span></div>
+      <div class="stat"><b id="bT2">--</b><span>Probe 2</span></div>
+      <div class="stat"><b id="bV">--</b><span>Battery</span></div>
+      <div class="stat"><b id="bHub" style="font-size:18px">--</b><span>Link to the hub</span></div>
     </div>
+    <div class="msg" id="bMsg"></div>
+    <div class="row">
+      <button id="bSend" disabled>Send a reading now</button>
+      <button id="bSleep" disabled>Done: back to sleep</button>
+    </div>
+    <p class="note" id="bLeft"></p>
   </section>
 
   <section class="card">
-    <div class="row" style="justify-content:space-between">
-      <h2 style="margin:0">History</h2>
-      <div class="seg" role="group" aria-label="Time range" id="ranges">
-        <button data-r="24h">24h</button><button data-r="7d">7d</button><button data-r="30d">30d</button><button data-r="1y">1y</button><button data-r="custom">Dates</button>
-      </div>
-    </div>
-    <form id="custom" class="row hide" style="margin-top:12px;align-items:end" autocomplete="off">
-      <label>From<input id="cFrom" type="date"></label>
-      <label>To<input id="cTo" type="date"></label>
-      <button class="main">Show</button>
+    <h2>Scale</h2>
+    <form id="fTare" class="row" autocomplete="off">
+      <p class="note" style="flex:1 1 100%">Zero the scale with the platform empty (just the top board, nothing on it).</p>
+      <button class="main" id="bTare" disabled>Tare (set zero)</button>
     </form>
-    <div class="legend" id="legend"></div>
-    <div class="chart" id="chart"></div>
-    <div class="row" style="justify-content:space-between;margin-top:10px">
-      <span class="msg" id="csvMsg" style="margin:0"></span>
-      <button id="csv">Download CSV</button>
-    </div>
-    <details id="srcBox">
-      <summary>Settings and data source (ThingSpeak)</summary>
-      <form id="src" autocomplete="off">
-        <label>Channel ID<input id="srcCh" inputmode="numeric" spellcheck="false"></label>
-        <label>Read API Key <em>Read key only. Never the Write key.</em><input id="srcKey" spellcheck="false" autocapitalize="characters"></label>
-        <label>Probe 1 name<input id="p1" maxlength="24" placeholder="Probe 1"></label>
-        <label>Probe 2 name<input id="p2" maxlength="24" placeholder="Probe 2"></label>
-        <label>Weight in<select id="wu"><option value="kg">kg</option><option value="lb">lb</option></select></label>
-        <label>Temperature in<select id="tu"><option value="C">°C</option><option value="F">°F</option></select></label>
-        <button class="main">Save</button>
+    <form id="fSet" autocomplete="off" style="margin-top:18px">
+      <label><span>Current weight, <span class="wuL">lb</span></span> <em>The hive's weight right now, if you know it. Moves the zero and keeps the calibration.</em>
+        <input id="bSetV" type="number" step="0.1" min="0" inputmode="decimal"></label>
+      <div class="row"><button class="main" id="bSetB" disabled>Set weight</button></div>
+    </form>
+    <details style="margin-top:18px">
+      <summary>First-time calibration (needs a known weight)</summary>
+      <ol class="steps" style="margin:8px 0 12px">
+        <li>Platform empty: <b>Tare</b> above.</li>
+        <li>Put a known weight in the middle (40 to 100 lb / 20 to 45 kg is good: water jugs, feed bags, gym plates).</li>
+        <li>Enter it here and tap <b>Calibrate</b>. Then try it on each corner: they should agree within about 1%.</li>
+      </ol>
+      <form id="fCal" autocomplete="off">
+        <label><span>Known weight, <span class="wuL">lb</span></span><input id="bCalV" type="number" step="0.1" min="0" inputmode="decimal"></label>
+        <div class="row"><button class="main" id="bCalB" disabled>Calibrate</button></div>
       </form>
     </details>
   </section>
@@ -150,19 +201,81 @@ details form{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-top
 <footer class="copy">&copy; 2026 Graham Epp</footer>
 
 <script>
+// ======================= Bluetooth setup (Setup tab) =======================
 {
-// ThingSpeak fields, as the hub posts them (see firmware/hive_hub/hive_hub.ino):
-// 1 probe 1 °C · 2 probe 2 °C · 3 weight kg · 4 battery V · 5 battery % · 6 signal dBm
-// status: n=<hive name>;fw=1.0;ti=<temp minutes>;wi=<weight minutes>[;lb=1][;nc=1]
-const DEF={ch:'',key:'',p1:'',p2:'',wu:'kg',tu:'C'};
-const $=id=>document.getElementById(id);
-let cfg={...DEF,...JSON.parse(localStorage.getItem('hiveCfg')||'{}')};
-let view='temp', range=localStorage.getItem('hiveRange')||'7d';
-let recent=[], hist=[], info={}, busy=false, gen=0, fetchedAt=0;
+const SVC='68697665-0000-4b5a-9e1a-73776172796d', CMD='68697665-0001-4b5a-9e1a-73776172796d', STA='68697665-0002-4b5a-9e1a-73776172796d';
+const $=id=>document.getElementById(id), enc=new TextEncoder(), dec=new TextDecoder();
+let dev=null, cmdC=null, staC=null, chain=Promise.resolve(), poll=0;
+if(!navigator.bluetooth) $('nobt').classList.remove('hide');
+// GATT operations must not overlap, so everything goes through one chain.
+const q=fn=>(chain=chain.then(fn,fn));
+const send=line=>q(()=>cmdC.writeValueWithResponse?cmdC.writeValueWithResponse(enc.encode(line)):cmdC.writeValue(enc.encode(line)));
+const U=()=>window.spyUnits?window.spyUnits():{wu:'lb'};
+const fT=c=>c==null?'--':c.toFixed(1)+' °C';
+const unitLabels=()=>{for(const e of document.querySelectorAll('.wuL')) e.textContent=U().wu;};
+window.spyUnitsChanged=unitLabels;
+const say=t=>{$('bMsg').textContent=t;};
+const btns=['bSend','bSleep','bTare','bSetB','bCalB'];
 
-// ---- units and formatting ----
-const tC=v=>cfg.tu==='F'?v*9/5+32:v, tU=()=>cfg.tu==='F'?'°F':'°C';
-const wK=v=>cfg.wu==='lb'?v*2.20462:v, wU=()=>' '+cfg.wu;
+function setConnected(on){
+  for(const b of btns) $(b).disabled=!on;
+  $('connect').textContent=on?'Disconnect':'Connect by Bluetooth';
+  $('bState').className='state'+(on?' ok':''); $('bState').textContent=on?'connected':'offline';
+  $('bHow').classList.toggle('hide',on);
+  if(!on){clearInterval(poll); $('bLeft').textContent='';}
+}
+function show(s){
+  $('bName').textContent='Hive node '+s.n+' · firmware '+s.fw;
+  const lb=U().wu==='lb'; $('bWu').textContent=lb?' lb':' kg';
+  $('bW').firstChild.nodeValue=s.kg==null?(s.cal?'--':'not calibrated'):(lb?s.kg*2.20462:s.kg).toFixed(1);
+  $('bT1').textContent=fT(s.t1); $('bT2').textContent=fT(s.t2);
+  $('bV').textContent=s.mv?(s.mv/1000).toFixed(2)+' V':'--';
+  $('bHub').textContent=s.hub?'WiFi channel '+s.ch:'not found yet';
+  if(s.m) say(s.m);
+  $('bLeft').textContent='The node stays awake for '+Math.floor(s.left/60)+':'+String(s.left%60).padStart(2,'0')+' more, then goes back to its normal readings.';
+}
+async function readStatus(){try{const v=await q(()=>staC.readValue()); show(JSON.parse(dec.decode(v)));}catch(_){}}
+
+$('connect').onclick=async()=>{
+  if(dev?.gatt.connected){dev.gatt.disconnect();return;}
+  try{
+    dev=await navigator.bluetooth.requestDevice({filters:[{services:[SVC]}]});
+    dev.addEventListener('gattserverdisconnected',()=>setConnected(false));
+    say('Connecting…');
+    const s=await (await dev.gatt.connect()).getPrimaryService(SVC);
+    cmdC=await s.getCharacteristic(CMD); staC=await s.getCharacteristic(STA);
+    setConnected(true); say('Connected to '+dev.name+'.');
+    await readStatus(); poll=setInterval(readStatus,1000);   // the node shares live readings once a second
+  }catch(e){ if(e.name!=='NotFoundError') say('Could not connect: '+e.message+'. Press the Setup button on the box, then try again.'); }
+};
+unitLabels();
+$('fTare').onsubmit=e=>{e.preventDefault(); say('Taring… keep off the platform.'); send('tare').catch(x=>say(x.message));};
+$('fSet').onsubmit=e=>{e.preventDefault(); const v=parseFloat($('bSetV').value); if(!(v>0)){say('Enter the weight in '+U().wu+'.');return;}
+  say('Setting…'); send((U().wu==='lb'?'setlb=':'setkg=')+v).catch(x=>say(x.message));};
+$('fCal').onsubmit=e=>{e.preventDefault(); const v=parseFloat($('bCalV').value); if(!(v>0)){say('Enter the known weight in '+U().wu+'.');return;}
+  say('Calibrating… keep still.'); send((U().wu==='lb'?'callb=':'calkg=')+v).catch(x=>say(x.message));};
+$('bSend').onclick=()=>{say('Measuring and sending…'); send('send').catch(x=>say(x.message));};
+$('bSleep').onclick=()=>send('sleep').then(()=>setTimeout(()=>dev?.gatt.connected&&dev.gatt.disconnect(),1500)).catch(()=>{});
+}
+</script>
+
+<script>
+// ======================= Hives, live from ThingSpeak =======================
+{
+// ThingSpeak fields, as the hub posts them: 1 probe 1 °C · 2 probe 2 °C · 3 weight kg · 4 battery V
+// · 5 battery % · 6 signal dBm. Status: n=<name>;fw=1.1;ti=<temp min>;wi=<weight min>[;lb=1][;nc=1]
+const $=id=>document.getElementById(id);
+let hives=JSON.parse(localStorage.getItem('spyHives')||'null')||[{id:1,name:'Hive 1',ch:'',key:'',p1:'',p2:''}];
+let units={wu:'lb',...JSON.parse(localStorage.getItem('spyUnits')||'{}')};   // temperatures are always °C
+window.spyUnits=()=>units;
+let cur=+(localStorage.getItem('spyHive')||hives[0].id);
+const H=()=>hives.find(h=>h.id===cur)||hives[0];
+const saveHives=()=>localStorage.setItem('spyHives',JSON.stringify(hives));
+let recent=[], info={}, gen=0, fetchedAt=0, busy=false;
+
+// ---- formatting ----
+const tC=v=>v, tU=()=>'°C';
+const wK=v=>units.wu==='lb'?v*2.20462:v, wU=()=>units.wu;
 const num=(v,d=1)=>v==null||isNaN(v)?'--':(v<0?'−':'')+Math.abs(v).toFixed(d);
 const sgn=(v,d=1)=>v==null||isNaN(v)?'--':(v>0?'+':v<0?'−':'±')+Math.abs(v).toFixed(d);
 const tm=d=>d.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
@@ -171,36 +284,64 @@ const when=d=>sameDay(d,new Date())?tm(d):d.toLocaleDateString([], {weekday:'sho
 function ago(ms){const m=Math.round(ms/60000); if(m<1)return 'just now'; if(m<60)return m+' min ago';
   const h=Math.round(m/60); if(h<48)return h+' h ago'; return Math.round(h/24)+' days ago';}
 const dstr=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-const pName=i=>(i===1?cfg.p1:cfg.p2)||'Probe '+i;
+const utc=ms=>new Date(ms).toISOString().slice(0,19).replace('T',' ');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pName=i=>(i===1?H().p1:H().p2)||'Probe '+i;
 
-// What each tab shows: which fields, how to convert them, and the unit.
-const VIEWS={
-  temp:{lbl:'Inside the hive',series:()=>[{f:1,name:pName(1),c:'var(--s1)',cv:tC},{f:2,name:pName(2),c:'var(--s2)',cv:tC}],unit:()=>tU(),d:1,
-        band:()=>[tC(32),tC(36),'brood range']},
-  weight:{lbl:'Hive weight',series:()=>[{f:3,name:'Weight',c:'var(--s1)',cv:wK}],unit:()=>wU(),d:1},
-  battery:{lbl:'Node battery',series:()=>[{f:4,name:'Battery',c:'var(--s1)',cv:v=>v}],unit:()=>' V',d:2,
-        band:()=>[3.0,3.4,'low']}
+// ---- the three plots ----
+const PANELS={
+  pt:{title:'Temperature',series:()=>[{f:1,name:pName(1),c:'var(--s1)',cv:tC},{f:2,name:pName(2),c:'var(--s2)',cv:tC}],
+      unit:()=>' '+tU(),d:1,minSpan:2,band:()=>[tC(32),tC(36),'brood range']},
+  pw:{title:'Weight',series:()=>[{f:3,name:'Weight',c:'var(--s1)',cv:wK}],unit:()=>' '+wU(),d:1,minSpan:2},
+  pb:{title:'Hive battery',series:()=>[{f:4,name:'Battery',c:'var(--s1)',cv:v=>v}],unit:()=>' V',d:2,minSpan:0.2,band:()=>[3.0,3.4,'low']}
 };
-
-// ---- ranges ----
-let cust=JSON.parse(localStorage.getItem('hiveCustom')||'null')||{from:dstr(new Date(Date.now()-13*864e5)),to:dstr(new Date())};
-const HRS={'24h':24,'7d':168,'30d':720,'1y':8760};
-function span(){
-  if(range!=='custom'){const x1=Date.now();return [x1-HRS[range]*3600000,x1];}
-  const a=new Date(cust.from+'T00:00:00'), b=new Date(cust.to+'T00:00:00'); b.setDate(b.getDate()+1);
+const HRS={'6h':6,'12h':12,'24h':24};
+for(const id in PANELS){
+  const P=PANELS[id];
+  P.range=localStorage.getItem('spyRange'+id)||'24h';
+  P.cust=JSON.parse(localStorage.getItem('spyCustom'+id)||'null')||{from:dstr(new Date(Date.now()-6*864e5)),to:dstr(new Date())};
+  P.hist=[];
+  $(id).innerHTML=`
+    <div class="cardhead"><h2>${P.title}</h2><span class="state" id="${id}Age">loading</span></div>
+    <div class="now" id="${id}Now"></div>
+    <div class="row" style="justify-content:space-between;margin-top:14px">
+      <div class="seg" role="group" aria-label="Time range" id="${id}Rg">
+        <button data-r="6h">6h</button><button data-r="12h">12h</button><button data-r="24h">24h</button><button data-r="custom">Dates</button>
+      </div>
+    </div>
+    <form id="${id}Cu" class="row hide" style="margin-top:12px;align-items:end" autocomplete="off">
+      <label style="flex:1 1 130px">From<input id="${id}From" type="date"></label>
+      <label style="flex:1 1 130px">To<input id="${id}To" type="date"></label>
+      <button class="main">Show</button>
+    </form>
+    <div class="legend" id="${id}Lg"></div>
+    <div class="chart" id="${id}Ch"></div>
+    <div class="grid" id="${id}St" style="margin-top:14px"></div>
+    <div class="row" style="justify-content:space-between;margin-top:10px">
+      <span class="msg" id="${id}Msg" style="margin:0"></span>
+      <button id="${id}Csv">Download CSV</button>
+    </div>`;
+  const mark=()=>{for(const b of $(id+'Rg').children) b.setAttribute('aria-pressed',b.dataset.r===P.range); $(id+'Cu').classList.toggle('hide',P.range!=='custom');};
+  mark();
+  $(id+'Rg').onclick=e=>{const r=e.target.dataset?.r; if(!r||r===P.range)return; P.range=r; localStorage.setItem('spyRange'+id,r); mark(); loadPanel(id);};
+  $(id+'From').value=P.cust.from; $(id+'To').value=P.cust.to; $(id+'From').max=$(id+'To').max=dstr(new Date());
+  $(id+'Cu').onsubmit=e=>{e.preventDefault(); let a=$(id+'From').value,b=$(id+'To').value; if(!a||!b)return; if(a>b)[a,b]=[b,a];
+    P.cust={from:a,to:b}; $(id+'From').value=a; $(id+'To').value=b; localStorage.setItem('spyCustom'+id,JSON.stringify(P.cust)); loadPanel(id);};
+  $(id+'Csv').onclick=()=>csv(id);
+}
+function span(P){
+  if(P.range!=='custom'){const x1=Date.now();return [x1-HRS[P.range]*3600000,x1];}
+  const a=new Date(P.cust.from+'T00:00:00'), b=new Date(P.cust.to+'T00:00:00'); b.setDate(b.getDate()+1);
   return [+a, Math.min(+b, Date.now())];
 }
-// Readings are hourly, so a month fits in one request at full detail; longer ranges are averaged.
+// Hourly readings fit a month in one request at full detail; longer date ranges are averaged.
 const avgFor=ms=>{const d=ms/864e5; return d<=32?0:d<=300?60:240;};
-const utc=ms=>new Date(ms).toISOString().slice(0,19).replace('T',' ');
+const isAvg=P=>P.range==='custom'&&avgFor(span(P)[1]-span(P)[0])>0;
 
-// ---- data ----
-const base=()=>`https://api.thingspeak.com/channels/${encodeURIComponent(cfg.ch)}/feeds.json?api_key=${encodeURIComponent(cfg.key)}`;
-function rows(j){
-  return (j.feeds||[]).map(e=>{const r={t:new Date(e.created_at)};
-    for(let i=1;i<=6;i++){const v=parseFloat(e['field'+i]); r[i]=isNaN(v)?null:v;}
-    if(e.status) r.s=e.status; return r;});
-}
+// ---- ThingSpeak ----
+const base=()=>`https://api.thingspeak.com/channels/${encodeURIComponent(H().ch)}/feeds.json?api_key=${encodeURIComponent(H().key)}`;
+function rows(j){return (j.feeds||[]).map(e=>{const r={t:new Date(e.created_at)};
+  for(let i=1;i<=6;i++){const v=parseFloat(e['field'+i]); r[i]=isNaN(v)?null:v;} if(e.status) r.s=e.status; return r;});}
 async function get(q){
   const r=await fetch(base()+'&'+q,{cache:'no-store'});
   if(!r.ok) throw new Error(r.status===400||r.status===404?'key':'http '+r.status);
@@ -208,139 +349,115 @@ async function get(q){
   return rows(j);
 }
 function parseStatus(list){
-  const out={};
+  const out={}, last=[...list].reverse().find(r=>r.s);
   for(const r of list) if(r.s) for(const kv of r.s.split(';')){const i=kv.indexOf('='); if(i>0) out[kv.slice(0,i)]=kv.slice(i+1);}
-  // flags only count if the newest status has them
-  const last=[...list].reverse().find(r=>r.s);
   if(last){out.lb=/(^|;)lb=1/.test(last.s); out.nc=/(^|;)nc=1/.test(last.s);}
   return out;
 }
+const why=e=>e.message==='key'?'ThingSpeak refused the channel ID or Read API Key. Check Hive settings at the bottom.'
+  :!navigator.onLine?'No internet.':'Could not reach ThingSpeak.';
 
+// The last 2 days at full detail feed the numbers and the 6/12/24 h plots of all three cards.
 async function load(){
-  if(!cfg.ch||!cfg.key){$('srcBox').open=true; recent=hist=[]; render(); $('msg').textContent='Enter your hive\'s ThingSpeak channel ID and Read API Key in Settings below.'; return;}
-  const g=++gen; busy=true; $('refresh').disabled=true; if(!hist.length) draw();
+  const g=++gen, h=H();
+  if(!h.ch||!h.key){recent=[];info={};fetchedAt=0; for(const id in PANELS) PANELS[id].hist=[]; render('Enter this hive\'s ThingSpeak channel ID and Read API Key in Hive settings below.'); $('hsBox').open=true; return;}
+  busy=true; render('');
   try{
-    // The last 31 days at full detail feed the numbers at the top of every tab.
-    const rec=await get('days=31&results=8000&status=true');
-    const [a,b]=span(), av=avgFor(b-a);
-    let h;
-    if(range!=='custom'&&range!=='1y') h=rec.filter(r=>r.t>=a);
-    else h=await get('start='+encodeURIComponent(utc(a))+'&end='+encodeURIComponent(utc(b))+(av?'&average='+av:'')+'&results=8000');
+    const rec=await get('days=2&results=8000&status=true');
     if(g!==gen) return;
-    recent=rec; hist=h; info=parseStatus(rec); fetchedAt=Date.now();
-    try{localStorage.setItem('hiveLast',JSON.stringify({recent,info,at:fetchedAt}));}catch(_){}
-    render('');
+    recent=rec; info=parseStatus(rec); fetchedAt=Date.now();
+    try{localStorage.setItem('spyLast'+h.id,JSON.stringify({recent,info,at:fetchedAt}));}catch(_){}
+    busy=false; render('');
+    for(const id in PANELS) if(PANELS[id].range==='custom') loadPanel(id);
   }catch(e){
-    if(g!==gen) return;
-    const why=e.message==='key'?'ThingSpeak refused the channel ID or Read API Key. Check Settings below.'
-      :!navigator.onLine?'No internet.':'Could not reach ThingSpeak.';
-    const old=JSON.parse(localStorage.getItem('hiveLast')||'null');
-    if(old){recent=old.recent.map(r=>({...r,t:new Date(r.t)})); info=old.info; const [a]=span(); hist=range==='custom'||range==='1y'?[]:recent.filter(r=>r.t>=a);
-      render(why+' Showing what was saved '+ago(Date.now()-old.at)+'.');}
-    else{recent=hist=[]; render(why);}
-  }finally{if(g===gen){busy=false; $('refresh').disabled=false; draw();}}
+    if(g!==gen) return; busy=false;
+    const old=JSON.parse(localStorage.getItem('spyLast'+h.id)||'null');
+    if(old){recent=old.recent.map(r=>({...r,t:new Date(r.t)})); info=old.info; render(why(e)+' Showing what was saved '+ago(Date.now()-old.at)+'.');}
+    else{recent=[]; render(why(e));}
+  }
+}
+async function loadPanel(id){
+  const P=PANELS[id];
+  if(P.range!=='custom'){P.hist=recent.filter(r=>r.t>=span(P)[0]); drawPanel(id); return;}
+  if(!H().ch) return;
+  const [a,b]=span(P), av=avgFor(b-a), g=gen;
+  P.hist=[]; P.loading=true; drawPanel(id);
+  try{const h=await get('start='+encodeURIComponent(utc(a))+'&end='+encodeURIComponent(utc(b))+(av?'&average='+av:'')+'&results=8000');
+    if(g!==gen) return; P.hist=h;}
+  catch(e){$(id+'Msg').textContent=why(e);}
+  finally{P.loading=false; drawPanel(id);}
 }
 
-// ---- hero: the numbers at the top ----
+// ---- numbers above and below each plot ----
 const pts=(list,f,cv)=>list.filter(r=>r[f]!=null).map(r=>({t:r.t,v:cv(r[f])}));
-function lastOf(list,f){for(let i=list.length-1;i>=0;i--) if(list[i][f]!=null) return list[i]; return null;}
-// Value nearest to a moment, if one is within `tol` of it.
 function near(p,t,tol){let best=null,d=Infinity; for(const x of p){const k=Math.abs(x.t-t); if(k<d){d=k;best=x;}} return d<=tol?best:null;}
-function stat(v,label){return `<div class="stat"><b>${v}</b><span>${label}</span></div>`;}
-function banner(t,red){const d=document.createElement('div');d.className='banner'+(red?' red':'');d.textContent=t;$('banners').appendChild(d);}
-
+const stat=(v,l)=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`;
+const nowV=(k,v,u)=>`<div><div class="k">${k}</div><div class="v">${v}<small>${u}</small></div></div>`;
+function age(id,fields,everyMin){
+  const L=recent.filter(r=>fields.some(f=>r[f]!=null)).pop(), el=$(id+'Age');
+  if(!L){el.className='state fault'; el.textContent=H().ch?(busy?'loading':'No readings yet'):'Not set up'; return;}
+  const late=Math.max(1800000,2.5*everyMin*60000), old=Date.now()-L.t;
+  el.className='state '+(old<late?'ok':old<4*late?'stale':'fault');
+  el.textContent=(old<late?'Updated ':'No new reading · ')+ago(old);
+}
 function render(msg){
-  const V=VIEWS[view], u=V.unit();
-  $('heroLbl').textContent=V.lbl;
-  $('sub').textContent=(info.n||'Hive')+' · Live from ThingSpeak';
+  const h=H(), day=Date.now()-864e5;
+  $('sub').textContent=h.name+' · Live from ThingSpeak';
   $('banners').innerHTML='';
-  if(info.lb) banner('Battery low: the node has stopped weighing and reads less often. Charge or swap the 18650 soon.',true);
-  if(info.nc&&view==='weight') banner('The scale has not been calibrated yet, so no weights are sent. See docs/calibration.md.');
-  const big=$('big'), st=$('stats'), note=$('heroNote'), age=$('age');
-  big.innerHTML=''; st.innerHTML=''; note.textContent='';
-  const day=Date.now()-864e5;
+  const banner=(t,red)=>{const d=document.createElement('div');d.className='banner'+(red?' red':'');d.textContent=t;$('banners').appendChild(d);};
+  if(info.lb) banner('Hive battery low: the node has stopped weighing and reads less often. Charge or swap the 18650 soon.',true);
+  if(info.nc) banner('The scale has not been calibrated yet, so no weights are sent. Use the Setup tab.');
 
-  // Freshness: late after 2.5 reading intervals.
-  const fields=view==='temp'?[1,2]:view==='weight'?[3]:[4];
-  const L=fields.map(f=>lastOf(recent,f)).filter(Boolean).sort((a,b)=>b.t-a.t)[0];
-  const every=(view==='weight'?+info.wi||240:+info.ti||60)*60000, late=Math.max(1800000,2.5*every), old=L?Date.now()-L.t:0;
-  if(!L){age.className='state fault';age.textContent=cfg.ch?'No readings yet':'Not set up';}
-  else{age.className='state '+(old<late?'ok':old<4*late?'stale':'fault'); age.textContent=(old<late?'Updated ':'No new reading · ')+ago(old);}
+  // Temperature: now, and 24 h max / min / average for each probe under the plot.
+  age('pt',[1,2],+info.ti||60);
+  $('ptNow').innerHTML=''; $('ptSt').innerHTML='';
+  for(const s of PANELS.pt.series()){
+    const p=pts(recent,s.f,s.cv), l=p[p.length-1], d=p.filter(x=>x.t>=day);
+    $('ptNow').insertAdjacentHTML('beforeend',nowV(`<span class="key" style="background:${s.c}"></span>${esc(s.name)}`,l?num(l.v):'--',' '+tU()));
+    let mx='--',mn='--',av='--';
+    if(d.length){mx=num(d.reduce((a,b)=>b.v>a.v?b:a).v); mn=num(d.reduce((a,b)=>b.v<a.v?b:a).v); av=num(d.reduce((a,b)=>a+b.v,0)/d.length);}
+    $('ptSt').insertAdjacentHTML('beforeend',stat(mx+'<small> '+tU()+'</small>',esc(s.name)+' 24 h max')+stat(mn+'<small> '+tU()+'</small>',esc(s.name)+' 24 h min')+stat(av+'<small> '+tU()+'</small>',esc(s.name)+' 24 h average'));
+  }
 
-  if(view==='temp'){
-    for(const s of V.series()){
-      const p=pts(recent,s.f,s.cv), l=p[p.length-1], d24=p.filter(x=>x.t>=day);
-      big.insertAdjacentHTML('beforeend',`<div><div class="lbl" style="color:var(--ink)"><span class="key" style="background:${s.c}"></span>${esc(s.name)}</div>
-        <div class="temp two">${l?num(l.v):'--'}<small> ${u}</small></div></div>`);
-      if(d24.length){const mx=d24.reduce((a,b)=>b.v>a.v?b:a), mn=d24.reduce((a,b)=>b.v<a.v?b:a);
-        st.insertAdjacentHTML('beforeend',stat(num(mx.v)+' / '+num(mn.v),esc(s.name)+': 24 h max / min'));}
-    }
-    if(L) st.insertAdjacentHTML('beforeend',stat(`<span style="font-size:18px">${when(L.t)}</span>`,'Last reading'));
-    note.textContent='A colony raising brood keeps it at about 34 to 35 °C. The shaded band on the chart is 32 to 36 °C.'.replace(/(\d+) to (\d+) °C/g,(m,a,b)=>num(tC(+a),0)+' to '+num(tC(+b),0)+' '+tU());
-  }
-  if(view==='weight'){
-    const p=pts(recent,3,wK), l=p[p.length-1], tol=6*3600000;
-    big.innerHTML=`<div class="temp">${l?num(l.v):'--'}<small>${u}</small></div>`;
-    if(l){
-      for(const [h,lab] of [[24,'Since yesterday'],[168,'7 days'],[720,'30 days']]){
-        const o=near(p,+l.t-h*3600000,h<100?tol:2*tol);
-        st.insertAdjacentHTML('beforeend',stat(o?sgn(l.v-o.v)+u:'--',lab));
-      }
-      st.insertAdjacentHTML('beforeend',stat(`<span style="font-size:18px">${when(l.t)}</span>`,'Last weighed'));
-      // A sudden drop between two weighings in the last week: inspection, harvest... or a swarm.
-      const kgDrop=1.5, wk=pts(recent,3,v=>v).filter(x=>x.t>=Date.now()-7*864e5);
-      let worst=null; for(let i=1;i<wk.length;i++){const d=wk[i].v-wk[i-1].v; if(wk[i].t-wk[i-1].t<=9*3600000&&d<=-kgDrop&&(!worst||d<worst.d)) worst={d,a:wk[i-1].t,b:wk[i].t};}
-      if(worst) banner('Weight fell '+num(wK(-worst.d))+u+' between '+when(worst.a)+' and '+when(worst.b)+'. An inspection or harvest? If not, it could be a swarm.');
-    }
-    note.textContent='Changes compare the latest weight with the weighing nearest that long ago.';
-  }
-  if(view==='battery'){
-    const v=lastOf(recent,4), pc=lastOf(recent,5), sig=lastOf(recent,6);
-    big.innerHTML=`<div class="temp">${v?num(v[4],2):'--'}<small> V</small></div>`;
-    st.insertAdjacentHTML('beforeend',stat(pc?Math.round(pc[5])+'%':'--','Charge (estimate)'));
-    st.insertAdjacentHTML('beforeend',stat(sig?num(sig[6],0)+' dBm':'--','Signal at the hub'));
-    st.insertAdjacentHTML('beforeend',stat(daysLeft(),'Until 3.4 V (trend)'));
-    st.insertAdjacentHTML('beforeend',stat(`<span style="font-size:18px">${info.ti?info.ti+' / '+info.wi+' min':'--'}</span>`,'Temperature / weight every'));
-    note.textContent=(info.fw?'Node firmware '+info.fw+'. ':'')+'Signal: better than −75 dBm is solid; below −90 dBm the node may need an external antenna. The charge estimate reads low in cold weather.';
-  }
-  $('msg').textContent=msg||(fetchedAt?'Checked '+tm(new Date(fetchedAt))+'. Refreshes every 5 minutes.':'');
-  draw();
+  // Weight: now and the change over the last 24 hours.
+  age('pw',[3],+info.wi||60);
+  const w=pts(recent,3,wK), wl=w[w.length-1], w0=wl&&near(w,+wl.t-864e5,4*3600000);
+  $('pwNow').innerHTML=nowV('Hive weight',wl?num(wl.v):'--',' '+wU())+nowV('Last 24 h',wl&&w0?sgn(wl.v-w0.v):'--',' '+wU());
+  $('pwSt').innerHTML='';
+  // A sudden drop between two weighings: an inspection, a harvest... or a swarm.
+  const kg=pts(recent,3,v=>v); let worst=null;
+  for(let i=1;i<kg.length;i++){const d=kg[i].v-kg[i-1].v; if(kg[i].t-kg[i-1].t<=5*3600000&&d<=-1.5&&(!worst||d<worst.d)) worst={d,a:kg[i-1].t,b:kg[i].t};}
+  if(worst) banner('Weight fell '+num(wK(-worst.d))+' '+wU()+' between '+when(worst.a)+' and '+when(worst.b)+'. An inspection or harvest? If not, it could be a swarm.');
+
+  // Battery: just the latest, no rollups.
+  age('pb',[4],+info.ti||60);
+  const b=recent.filter(r=>r[4]!=null).pop();
+  $('pbNow').innerHTML=nowV('Battery',b?num(b[4],2):'--',' V')+nowV('Charge',b&&b[5]!=null?Math.round(b[5]):'--','%')+nowV('Signal at hub',b&&b[6]!=null?num(b[6],0):'--',' dBm');
+  $('pbSt').innerHTML='';
+
+  for(const id in PANELS){$(id+'Msg').textContent=msg||(fetchedAt?'Checked '+tm(new Date(fetchedAt))+'. Refreshes every 5 minutes.':''); loadPanel(id);}
 }
-// Straight-line trend of the battery voltage over the last 30 days.
-function daysLeft(){
-  const p=pts(recent,4,v=>v); if(p.length<48||p[p.length-1].t-p[0].t<7*864e5) return 'need a week';
-  const t0=+p[0].t, X=p.map(x=>(x.t-t0)/864e5), Y=p.map(x=>x.v), n=p.length;
-  const mx=X.reduce((a,b)=>a+b)/n, my=Y.reduce((a,b)=>a+b)/n;
-  let sxy=0,sxx=0; for(let i=0;i<n;i++){sxy+=(X[i]-mx)*(Y[i]-my); sxx+=(X[i]-mx)**2;}
-  const slope=sxy/sxx; if(!(slope<-0.0005)) return 'months+';
-  const d=(3.4-(my+slope*(X[n-1]-mx)))/slope; return d<=0?'now':d>365?'a year+':Math.round(d)+' days';
-}
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 // ---- chart: shared time axis, one or two lines, crosshair + tooltip ----
 const NS='http://www.w3.org/2000/svg';
 function el(n,a,p){const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);p&&p.appendChild(e);return e;}
 function niceStep(span,n){const raw=span/n,p=10**Math.floor(Math.log10(raw)),m=raw/p;return (m<=1?1:m<=2?2:m<=2.5?2.5:m<=5?5:10)*p;}
-const isAvg=()=>range==='1y'||(range==='custom'&&avgFor(span()[1]-span()[0])>0);
-function draw(){
-  const box=$('chart'), V=VIEWS[view], u=V.unit();
-  const S=V.series().map(s=>({...s,p:pts(hist,s.f,s.cv)})).filter(s=>s.p.length);
-  $('legend').innerHTML=S.length>1?S.map(s=>`<span><span class="key" style="background:${s.c}"></span>${esc(s.name)}</span>`).join(''):'';
+function drawPanel(id){
+  const P=PANELS[id], box=$(id+'Ch'), u=P.unit();
+  const S=P.series().map(s=>({...s,p:pts(P.hist,s.f,s.cv)})).filter(s=>s.p.length);
+  $(id+'Lg').innerHTML=S.length>1?S.map(s=>`<span><span class="key" style="background:${s.c}"></span>${esc(s.name)}</span>`).join(''):'';
   box.innerHTML='';
-  if(!S.length){box.innerHTML='<div class="empty">'+(busy?'Loading…':cfg.ch?'No readings in this time range.':'Set up the data source below.')+'</div>';return;}
-  const W=box.clientWidth,H=box.clientHeight,ml=44,mr=8,mt=36,mb=26,w=W-ml-mr,h=H-mt-mb;
+  if(!S.length){box.innerHTML='<div class="empty">'+(busy||P.loading?'Loading…':H().ch?'No readings in this time range.':'Set up this hive in Hive settings below.')+'</div>';return;}
+  const W=box.clientWidth,Hh=box.clientHeight,ml=44,mr=8,mt=36,mb=26,w=W-ml-mr,h=Hh-mt-mb;
   if(w<50) return;
-  const [x0,x1]=span(), spanMs=x1-x0, all=S.flatMap(s=>s.p.map(p=>p.v));
+  const [x0,x1]=span(P), spanMs=x1-x0, all=S.flatMap(s=>s.p.map(p=>p.v));
   let lo=Math.min(...all),hi=Math.max(...all);
-  const minSpan=view==='battery'?0.2:2;
-  if(hi-lo<minSpan){const c=(hi+lo)/2;lo=c-minSpan/2;hi=c+minSpan/2;}
+  if(hi-lo<P.minSpan){const c=(hi+lo)/2;lo=c-P.minSpan/2;hi=c+P.minSpan/2;}
   const ys=niceStep(hi-lo,4); lo=Math.floor(lo/ys)*ys; hi=Math.ceil(hi/ys)*ys;
   const X=t=>ml+(t-x0)/spanMs*w, Y=v=>mt+(hi-v)/(hi-lo)*h, dec=ys<0.1?2:ys<1?1:0;
-  const svg=el('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':V.lbl+' history'},box);
-  // Reference band (brood range, low battery) only where it falls inside the data's scale.
-  if(V.band){const [b0,b1,bt]=V.band(), a=Math.max(lo,b0), b=Math.min(hi,b1);
-    if(b>a){el('rect',{class:'band',x:ml,width:w,y:Y(b),height:Y(a)-Y(b)},svg);
-      el('text',{class:'bandt',x:ml+6,y:Y(b)+14},svg).textContent=bt;}}
+  const svg=el('svg',{viewBox:`0 0 ${W} ${Hh}`,role:'img','aria-label':P.title+' history'},box);
+  if(P.band){const [b0,b1,bt]=P.band(), a=Math.max(lo,b0), b=Math.min(hi,b1);
+    if(b>a){el('rect',{class:'band',x:ml,width:w,y:Y(b),height:Y(a)-Y(b)},svg); el('text',{class:'bandt',x:ml+6,y:Y(b)+14},svg).textContent=bt;}}
   for(let v=lo;v<=hi+1e-9;v+=ys){
     el('line',{class:'gl',x1:ml,x2:W-mr,y1:Y(v),y2:Y(v)},svg);
     el('text',{class:'ax',x:ml-6,y:Y(v)+4,'text-anchor':'end'},svg).textContent=num(v,dec);
@@ -349,26 +466,25 @@ function draw(){
   if(hrs<24){d.setMinutes(0,0,0);d.setHours(Math.ceil(d.getHours()/hrs)*hrs);}else{d.setHours(24,0,0,0);}
   for(;d<=x1;hrs<24?d.setHours(d.getHours()+hrs):d.setDate(d.getDate()+hrs/24)){
     const x=X(+d); if(x<ml+12||x>W-mr-12) continue;
-    el('text',{class:'ax',x,y:H-6,'text-anchor':'middle'},svg).textContent=
+    el('text',{class:'ax',x,y:Hh-6,'text-anchor':'middle'},svg).textContent=
       hrs<24?d.toLocaleTimeString([], {hour:'numeric'}):d.toLocaleDateString([], hrs===24&&spanMs<=8*864e5?{weekday:'short'}:{month:'short',day:'numeric'});
   }
-  // Break a line where the node was silent for much longer than usual.
   const ends=[];
   for(const s of S){
+    // break the line where the node was silent much longer than usual
     const g=s.p.slice(1).map((p,i)=>p.t-s.p[i].t).sort((a,b)=>a-b), brk=Math.max(3*(g[g.length>>1]||3600000),3*3600000);
     let dl='',da='',seg=[];
-    const flush=()=>{if(!seg.length)return;dl+='M'+seg.join('L');
-      if(S.length===1) da+=`M${seg[0].split(',')[0]},${mt+h}L${seg.join('L')}L${seg[seg.length-1].split(',')[0]},${mt+h}Z`;seg=[];};
-    s.p.forEach((p,i)=>{if(i&&p.t-s.p[i-1].t>brk)flush();seg.push(X(+p.t).toFixed(1)+','+Y(p.v).toFixed(1));});
+    const flush=()=>{if(!seg.length)return; dl+='M'+seg.join('L');
+      if(S.length===1) da+=`M${seg[0].split(',')[0]},${mt+h}L${seg.join('L')}L${seg[seg.length-1].split(',')[0]},${mt+h}Z`; seg=[];};
+    s.p.forEach((p,i)=>{if(i&&p.t-s.p[i-1].t>brk)flush(); seg.push(X(+p.t).toFixed(1)+','+Y(p.v).toFixed(1));});
     flush();
     if(da) el('path',{class:'ar',d:da,fill:s.c},svg);
     el('path',{class:'ln',d:dl,stroke:s.c},svg);
+    if(s.p.length<8) for(const p of s.p) el('circle',{class:'dot',r:4,fill:s.c,cx:X(+p.t),cy:Y(p.v)},svg);   // few readings: show each one
     const l=s.p[s.p.length-1]; ends.push({y:Y(l.v),x:X(+l.t),name:s.name});
   }
-  // Name the lines at their right-hand ends when they sit far enough apart to read.
-  if(ends.length>1&&Math.abs(ends[0].y-ends[1].y)>=16) for(const e of ends)
-    el('text',{class:'end',x:Math.min(e.x,W-mr)-4,y:e.y+(e===ends[0]?(e.y<ends[1].y?-8:16):(e.y<ends[0].y?-8:16)),'text-anchor':'end'},svg).textContent=e.name;
-  // crosshair
+  if(ends.length>1&&Math.abs(ends[0].y-ends[1].y)>=16) ends.forEach((e,i)=>{const o=ends[1-i];
+    el('text',{class:'end',x:Math.min(e.x,W-mr)-4,y:e.y+(e.y<o.y?-8:16),'text-anchor':'end'},svg).textContent=e.name;});
   const xh=el('line',{class:'xh',y1:mt,y2:mt+h,visibility:'hidden'},svg);
   const dots=S.map(s=>el('circle',{class:'dot',r:5,fill:s.c,visibility:'hidden'},svg));
   const tip=document.createElement('div'); tip.className='tip hide'; box.appendChild(tip);
@@ -379,87 +495,97 @@ function draw(){
     const T=hit.reduce((a,b)=>Math.abs(b.t-t)<Math.abs(a.t-t)?b:a).t, x=X(+T);
     xh.setAttribute('x1',x);xh.setAttribute('x2',x);xh.setAttribute('visibility','visible');
     let html='';
-    hit.forEach((p,i)=>{const same=Math.abs(p.t-T)<1800000;
-      dots[i].setAttribute('visibility',same?'visible':'hidden'); if(!same) return;
-      dots[i].setAttribute('cx',X(+p.t));dots[i].setAttribute('cy',Y(p.v));
-      html+=(S.length>1?esc(S[i].name)+' ':'')+'<b>'+num(p.v,V.d)+(u.startsWith(' ')?u:' '+u)+'</b> · ';});
-    tip.innerHTML=html+T.toLocaleDateString([], {weekday:'short',month:'short',day:'numeric'})+' '+tm(T)+(isAvg()?' (avg)':'');
+    hit.forEach((p,i)=>{const same=Math.abs(p.t-T)<1800000; dots[i].setAttribute('visibility',same?'visible':'hidden'); if(!same)return;
+      dots[i].setAttribute('cx',X(+p.t)); dots[i].setAttribute('cy',Y(p.v));
+      html+=(S.length>1?esc(S[i].name)+' ':'')+'<b>'+num(p.v,P.d)+u+'</b> · ';});
+    tip.innerHTML=html+T.toLocaleDateString([], {weekday:'short',month:'short',day:'numeric'})+' '+tm(T)+(isAvg(P)?' (avg)':'');
     tip.classList.remove('hide'); tip.style.left=Math.max(tip.offsetWidth/2,Math.min(W-tip.offsetWidth/2,x))+'px';
   };
-  const hide=()=>{xh.setAttribute('visibility','hidden');dots.forEach(d=>d.setAttribute('visibility','hidden'));tip.classList.add('hide');};
+  const hide=()=>{xh.setAttribute('visibility','hidden'); dots.forEach(d=>d.setAttribute('visibility','hidden')); tip.classList.add('hide');};
   svg.addEventListener('pointermove',pick); svg.addEventListener('pointerdown',pick); svg.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')hide();});
 }
 
-// ---- tabs and controls ----
-function route(){
-  const v=location.hash.slice(1); view=VIEWS[v]?v:'temp';
-  for(const a of document.querySelectorAll('.tabs a')) a.dataset.v===view?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');
-  render($('msg').textContent);
-}
-addEventListener('hashchange',route);
-function markRange(){for(const b of $('ranges').children) b.setAttribute('aria-pressed',b.dataset.r===range); $('custom').classList.toggle('hide',range!=='custom');}
-$('ranges').onclick=e=>{const r=e.target.dataset?.r; if(!r||r===range)return; range=r; localStorage.setItem('hiveRange',r); markRange(); hist=[]; draw(); load();};
-$('cFrom').value=cust.from; $('cTo').value=cust.to; $('cTo').max=$('cFrom').max=dstr(new Date());
-$('custom').onsubmit=e=>{e.preventDefault();
-  let a=$('cFrom').value,b=$('cTo').value; if(!a||!b) return; if(a>b)[a,b]=[b,a];
-  cust={from:a,to:b}; $('cFrom').value=a; $('cTo').value=b; localStorage.setItem('hiveCustom',JSON.stringify(cust)); hist=[]; draw(); load();};
-
-// CSV of the shown range at full detail. ThingSpeak returns at most 8000 rows per request,
-// newest first, so long ranges are fetched in pieces walking back from the end.
-$('csv').onclick=async()=>{
-  const btn=$('csv'), msg=$('csvMsg'), [a,b]=span(); btn.disabled=true;
+// ---- CSV of one card's range at full detail (ThingSpeak gives 8000 rows a request, newest first) ----
+async function csv(id){
+  const P=PANELS[id], btn=$(id+'Csv'), msg=$(id+'Msg'), [a,b]=span(P), S=P.series(); btn.disabled=true;
   try{
-    if(!cfg.ch) throw new Error('key');
+    if(!H().ch) throw new Error('key');
     let end=b, out=[];
     for(let i=0;i<40;i++){
       msg.textContent='Getting readings… '+out.length;
       const r=await get('start='+encodeURIComponent(utc(a))+'&end='+encodeURIComponent(utc(end))+'&results=8000');
-      out=r.concat(out);
-      if(r.length<8000) break;
-      end=+r[0].t-1000;
+      out=r.concat(out); if(r.length<8000) break; end=+r[0].t-1000;
     }
+    out=out.filter(r=>S.some(s=>r[s.f]!=null));
     if(!out.length){msg.textContent='No readings in this range.';return;}
     const q=v=>'"'+String(v).replace(/"/g,'""')+'"', pad=n=>String(n).padStart(2,'0');
     const loc=d=>dstr(d)+' '+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds());
-    const cell=v=>v==null?'':v;
-    const head=['Time',q(pName(1)+' (°C)'),q(pName(2)+' (°C)'),'Weight (kg)','Battery (V)','Battery (%)','Signal (dBm)'];
-    const csv=[head.join(',')].concat(out.map(r=>[loc(r.t),cell(r[1]),cell(r[2]),cell(r[3]),cell(r[4]),cell(r[5]),cell(r[6])].join(','))).join('\r\n');
-    const url=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv'}));
+    const csvText=[['Time',...S.map(s=>q(s.name+' ('+P.unit().trim()+')'))].join(',')]
+      .concat(out.map(r=>[loc(r.t),...S.map(s=>r[s.f]==null?'':+s.cv(r[s.f]).toFixed(P.d+1))].join(','))).join('\r\n');
+    const url=URL.createObjectURL(new Blob(['﻿'+csvText],{type:'text/csv'}));
     const A=document.createElement('a'); A.href=url;
-    A.download=((info.n||'hive').replace(/[^\w-]+/g,'_'))+'_'+dstr(new Date(a))+'_to_'+dstr(new Date(b-1))+'.csv';
+    A.download=(H().name.replace(/[^\w-]+/g,'_')||'hive')+'_'+P.title.toLowerCase().replace(/\W+/g,'_')+'_'+dstr(new Date(a))+'_to_'+dstr(new Date(b-1))+'.csv';
     document.body.appendChild(A); A.click(); A.remove(); setTimeout(()=>URL.revokeObjectURL(url),5000);
     msg.textContent='Downloaded '+out.length+' readings.';
   }catch(e){msg.textContent=e.message==='key'?'ThingSpeak refused the channel or key.':'Could not download: '+(navigator.onLine?'ThingSpeak did not answer.':'no internet.');}
   finally{btn.disabled=false;}
-};
+}
 
-$('refresh').onclick=load;
-for(const k of ['p1','p2','wu','tu']) $(k).value=cfg[k];
-$('srcCh').value=cfg.ch; $('srcKey').value=cfg.key;
-$('src').onsubmit=e=>{
-  e.preventDefault();
-  const ch=$('srcCh').value.trim(), key=$('srcKey').value.trim(), changed=ch!==cfg.ch||key!==cfg.key;
-  cfg={ch,key,p1:$('p1').value.trim(),p2:$('p2').value.trim(),wu:$('wu').value,tu:$('tu').value};
-  localStorage.setItem('hiveCfg',JSON.stringify(cfg));
-  if(changed){localStorage.removeItem('hiveLast'); recent=hist=[]; info={}; load();} else render('Saved.');
+// ---- tabs: one per hive (named by you), + Hive, Setup ----
+function fillTabs(){
+  $('hiveTabs').innerHTML='';
+  for(const h of hives){const a=document.createElement('a'); a.href='#h'+h.id; a.dataset.h=h.id; a.textContent=h.name||'Hive '+h.id; $('hiveTabs').appendChild(a);}
+}
+function fillSettings(){
+  const h=H(); $('hsName').value=h.name; $('hsP1').value=h.p1; $('hsP2').value=h.p2; $('hsCh').value=h.ch; $('hsKey').value=h.key;
+  $('hsWu').value=units.wu; $('hsDel').classList.toggle('hide',hives.length<2); $('hsMsg').textContent='';
+}
+function route(){
+  if(location.hash==='#add'){
+    const id=Math.max(...hives.map(h=>h.id))+1; hives.push({id,name:'Hive '+id,ch:'',key:'',p1:'',p2:''}); saveHives(); fillTabs();
+    location.replace('#h'+id); return;
+  }
+  const setup=location.hash==='#setup', m=/^#h(\d+)$/.exec(location.hash);
+  if(m&&hives.some(h=>h.id===+m[1])&&+m[1]!==cur){cur=+m[1]; localStorage.setItem('spyHive',cur); recent=[]; info={};}
+  for(const a of $('hiveTabs').children){const on=!setup&&+a.dataset.h===cur; on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'); if(on)a.scrollIntoView({inline:'nearest',block:'nearest'});}
+  setup?$('tabSetup').setAttribute('aria-current','page'):$('tabSetup').removeAttribute('aria-current');
+  $('hiveView').classList.toggle('hide',setup); $('setupView').classList.toggle('hide',!setup);
+  $('connect').classList.toggle('hide',!setup);
+  if(setup){$('sub').textContent='Hive node setup over Bluetooth'; return;}
+  fillSettings(); load();
+}
+addEventListener('hashchange',route);
+
+$('hs').onsubmit=e=>{
+  e.preventDefault(); const h=H();
+  const ch=$('hsCh').value.trim(), key=$('hsKey').value.trim(), moved=ch!==h.ch||key!==h.key;
+  Object.assign(h,{name:$('hsName').value.trim()||'Hive '+h.id,p1:$('hsP1').value.trim(),p2:$('hsP2').value.trim(),ch,key});
+  units={wu:$('hsWu').value}; localStorage.setItem('spyUnits',JSON.stringify(units)); window.spyUnitsChanged&&window.spyUnitsChanged();
+  saveHives(); fillTabs(); route();
+  if(moved) localStorage.removeItem('spyLast'+h.id);
+  $('hsMsg').textContent='Saved.';
 };
-let rz=0; addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(draw,150);});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-fetchedAt>60000)load();});
-setInterval(()=>{if(!document.hidden)load();},300000);
-markRange();
-if(!location.hash) history.replaceState(null,'','#temp');
-route(); load();
+$('hsDel').onclick=()=>{
+  if(hives.length<2) return;
+  const h=H(); if(!confirm('Remove '+h.name+' from this app? (Nothing is deleted on ThingSpeak.)')) return;
+  hives=hives.filter(x=>x!==h); saveHives(); localStorage.removeItem('spyLast'+h.id); cur=hives[0].id; fillTabs(); location.hash='#h'+cur;
+};
+let rz=0; addEventListener('resize',()=>{clearTimeout(rz); rz=setTimeout(()=>{for(const id in PANELS) drawPanel(id);},150);});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&location.hash!=='#setup'&&Date.now()-fetchedAt>60000) load();});
+setInterval(()=>{if(!document.hidden&&location.hash!=='#setup') load();},300000);
+fillTabs();
+if(!/^#(h\d+|setup)$/.test(location.hash)) location.replace('#h'+cur); else route();
 }
 </script>
 <script>
 // Installable app: offline copy + an "Install app" button. Checks for a new version each time
-// it's opened, and reloads itself once when one installs.
+// it's opened, and reloads itself once when one installs (not while on the Bluetooth Setup tab).
 if('serviceWorker' in navigator){
   const had=!!navigator.serviceWorker.controller; let reloaded=false;
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
     document.addEventListener('visibilitychange',()=>{if(!document.hidden) reg.update().catch(()=>{});});
   }).catch(()=>{});
-  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded){reloaded=true; location.reload();}});
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded&&location.hash!=='#setup'){reloaded=true; location.reload();}});
 }
 (()=>{let ask=null;const b=document.getElementById('install');
  addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;b.classList.remove('hide')});
