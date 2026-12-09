@@ -67,6 +67,7 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);padding:0 16px 24
 .tabs a{flex:0 0 auto;color:#fff;opacity:.8;text-decoration:none;font-weight:700;padding:12px 16px;border-bottom:4px solid transparent;min-height:44px}
 .tabs a[aria-current=page]{opacity:1;border-bottom-color:var(--honey)}
 .lbl{font-size:14px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
+.histlbl{font-size:13px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.05em}
 .seg{display:flex;border:2px solid var(--acc);border-radius:10px;overflow:hidden}
 .seg button{border:0;border-radius:0;min-height:40px;padding:0 12px;white-space:nowrap}
 .seg button[aria-pressed=true]{background:var(--acc);color:var(--card)}
@@ -370,8 +371,9 @@ for(const id in PANELS){
   $(id).innerHTML=`
     <div class="cardhead"><h2>${P.title}</h2><span class="state" id="${id}Age">loading</span></div>
     <div class="now fit" id="${id}Now"></div>
-    <div class="row" style="justify-content:space-between;margin-top:14px">
-      <div class="seg" role="group" aria-label="Time range" id="${id}Rg">
+    <div class="row" style="justify-content:flex-end;align-items:center;margin-top:14px">
+      <span class="histlbl" id="${id}HL">History</span>
+      <div class="seg" role="group" aria-labelledby="${id}HL" id="${id}Rg">
         <button data-r="6h">6h</button><button data-r="12h">12h</button><button data-r="24h">24h</button><button data-r="custom">Dates</button>
       </div>
     </div>
