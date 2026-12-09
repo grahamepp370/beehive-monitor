@@ -14,7 +14,8 @@
 //   backend_http_json.h   POST JSON to your own server, e.g. a Raspberry Pi
 // Choose in config.h.
 //
-// Board: your XIAO from the esp32 board package (Espressif) 3.x.
+// Board: your XIAO from the esp32 board package (Espressif) 3.x. Partition scheme: Huge APP.
+// WiFi and the ThingSpeak Write keys are typed on a phone the first time (see hub_settings.h).
 // Libraries: OneWire and DallasTemperature (for the outdoor probe; set USE_OUTDOOR_PROBE 0 to skip).
 
 #include <WiFi.h>
@@ -22,6 +23,7 @@
 #include <esp_now.h>
 #include <time.h>
 #include "config.h"
+#include "hub_settings.h"
 #if USE_OUTDOOR_PROBE
 #include <OneWire.h>
 #include <DallasTemperature.h>
@@ -33,7 +35,6 @@
 #include "backend_thingspeak.h"
 #endif
 
-#define NHIVES (sizeof(HIVES) / sizeof(HIVES[0]))
 
 struct Pending { HiveReading r; uint32_t gotMs; int8_t rssi; };
 Pending q[QUEUE_MAX];
@@ -44,7 +45,7 @@ uint16_t recent[8][8];   // last few sequence numbers per hive, to drop repeats
 uint8_t  recentAt[8];
 uint32_t lastPost = 0;
 
-const HiveCfg *hiveCfg(uint8_t n) { for (size_t i = 0; i < NHIVES; i++) if (HIVES[i].number == n) return &HIVES[i]; return nullptr; }
+bool ourHive(uint8_t n) { return keyFor(n)[0] != 0; }
 
 uint8_t wifiChannel() { uint8_t ch; wifi_second_chan_t s; esp_wifi_get_channel(&ch, &s); return ch; }
 
@@ -54,7 +55,7 @@ void onRecv(const esp_now_recv_info_t *info, const uint8_t *data, int len) {   /
   if (len != sizeof(HiveReading)) return;
   HiveReading r; memcpy(&r, data, sizeof r);
   if (r.magic != HIVE_MAGIC || r.proto != HIVE_PROTO || r.type != MSG_READING || r.netId != NET_ID) return;
-  if (!hiveCfg(r.hive) || r.hive < 1 || r.hive > 8) return;   // not one of ours: don't answer, the node keeps it
+  if (r.hive < 1 || r.hive > 8 || !ourHive(r.hive)) return;   // not one of ours: don't answer, the node keeps it
 
   // Answer straight away: the node only listens for a moment.
   if (!esp_now_is_peer_exist(mac)) {
@@ -72,10 +73,10 @@ void onRecv(const esp_now_recv_info_t *info, const uint8_t *data, int len) {   /
   recent[h][recentAt[h]++ & 7] = r.seq;
 
   portENTER_CRITICAL(&qLock);
-  if (qLen == QUEUE_MAX) { qHead = (qHead + 1) % QUEUE_MAX; qLen--; }   // full: drop the oldest
+  if (qLen == QUEUE_MAX) { qHead = (qHead + 1) % QUEUE_MAX; qLen = qLen - 1; }   // full: drop the oldest
   Pending &p = q[(qHead + qLen) % QUEUE_MAX];
   p.r = r; p.gotMs = millis(); p.rssi = rssi;
-  qLen++;
+  qLen = qLen + 1;
   portEXIT_CRITICAL(&qLock);
 }
 
@@ -114,8 +115,7 @@ int batteryPct(uint16_t mv) {
 // true = done (stored, or dropped as hopeless).
 bool postOne(const Pending &p) {
   const HiveReading &r = p.r;
-  const HiveCfg *c = hiveCfg(r.hive);
-  if (!c) return true;
+  if (!ourHive(r.hive)) return true;
 
   Upload u = {};
   // When was it measured? Needs the internet clock unless it's fresh.
@@ -125,10 +125,10 @@ bool postOne(const Pending &p) {
     char b[24]; strftime(b, sizeof b, "%Y-%m-%dT%H:%M:%SZ", &g); u.when = b;
   } else if (ageSec > 120) return false;            // wait for the clock
 
-  // Names come from the node (set in the app over Bluetooth); config.h's name is the fallback.
+  // Names come from the node (set in the app over Bluetooth); "Hive n" is the fallback.
   auto txt = [](const char *f, size_t n) { char b[32]; size_t k = n < sizeof b ? n : sizeof b - 1; memcpy(b, f, k); b[k] = 0; return String(b); };
-  u.hive = r.hive; u.seq = r.seq; u.token = c->writeKey;
-  u.name = txt(r.name, sizeof r.name); if (!u.name.length()) u.name = c->name;
+  u.hive = r.hive; u.seq = r.seq; u.token = keyFor(r.hive);
+  u.name = txt(r.name, sizeof r.name); if (!u.name.length()) u.name = "Hive " + String(r.hive);
   u.p1 = txt(r.p1, sizeof r.p1); u.p2 = txt(r.p2, sizeof r.p2);
   u.fw = String(r.fwMajor) + "." + String(r.fwMinor);
   u.hasT1 = r.flags & RF_T1;      u.t1 = r.t1 / 100.0f;
@@ -152,7 +152,7 @@ void wifiKeepUp() {
   wifiTry = millis();
   Serial.println("Connecting to WiFi...");
   WiFi.disconnect();
-  WiFi.begin(WIFI_SSID, WIFI_PASS);
+  WiFi.begin(wifiSsid.c_str(), wifiPass.c_str());
 }
 
 void setup() {
@@ -162,10 +162,14 @@ void setup() {
   pinMode(3, OUTPUT); digitalWrite(3, LOW);          // XIAO C6: power the antenna switch
   pinMode(14, OUTPUT); digitalWrite(14, USE_EXTERNAL_ANTENNA ? HIGH : LOW);   // HIGH = u.FL socket
 #endif
+  settingsLoad();
+  pinMode(SETUP_PIN, INPUT_PULLUP);
+  delay(50);
+  if (!wifiSsid.length() || digitalRead(SETUP_PIN) == LOW) runSetupPortal();   // never returns
   WiFi.mode(WIFI_STA);
   WiFi.setSleep(false);                              // radio always listening, or ESP-NOW messages get missed
   WiFi.setAutoReconnect(true);
-  WiFi.begin(WIFI_SSID, WIFI_PASS);
+  WiFi.begin(wifiSsid.c_str(), wifiPass.c_str());
   wifiTry = millis();
   if (esp_now_init() != ESP_OK) { Serial.println("ESP-NOW failed to start. Restarting."); delay(2000); ESP.restart(); }
   esp_now_register_recv_cb(onRecv);
@@ -175,15 +179,21 @@ void setup() {
   outdoor.setWaitForConversion(false);
   Serial.printf("Outdoor probe: %d found on D4\n", outdoor.getDeviceCount());
 #endif
-  Serial.printf("\nHive hub. MAC %s. Waiting for WiFi '%s'...\n", WiFi.macAddress().c_str(), WIFI_SSID);
+  Serial.printf("\nHive hub. MAC %s. Waiting for WiFi '%s'...\n", WiFi.macAddress().c_str(), wifiSsid.c_str());
   uint32_t t0 = millis();
   while (WiFi.status() != WL_CONNECTED && millis() - t0 < 20000) delay(200);
   if (WiFi.status() == WL_CONNECTED) Serial.printf("WiFi OK, channel %u, signal %d dBm\n", wifiChannel(), WiFi.RSSI());
   else Serial.println("No WiFi yet. Readings will wait here until it connects.");
+  for (uint8_t n = 1; n <= 8; n++) if (ourHive(n)) Serial.printf("Posting for hive %u\n", n);
 }
 
 void loop() {
   wifiKeepUp();
+  // Never joined the WiFi since starting? After 2 minutes, open the setup network
+  // (the password may have changed). It restarts on its own after 10 minutes.
+  static bool everUp = false;
+  if (WiFi.status() == WL_CONNECTED) everUp = true;
+  else if (!everUp && millis() > 120000) runSetupPortal();
   outdoorTick();
   static uint8_t lastCh = 0;
   if (WiFi.status() == WL_CONNECTED && wifiChannel() != lastCh) { lastCh = wifiChannel(); Serial.printf("On WiFi channel %u\n", lastCh); }
@@ -194,7 +204,7 @@ void loop() {
     lastPost = millis();
     if (postOne(p)) {
       portENTER_CRITICAL(&qLock);
-      if (qLen && q[qHead].r.seq == p.r.seq && q[qHead].r.hive == p.r.hive) { qHead = (qHead + 1) % QUEUE_MAX; qLen--; }
+      if (qLen && q[qHead].r.seq == p.r.seq && q[qHead].r.hive == p.r.hive) { qHead = (qHead + 1) % QUEUE_MAX; qLen = qLen - 1; }
       portEXIT_CRITICAL(&qLock);
       Serial.printf("%d waiting\n", qLen);
     }

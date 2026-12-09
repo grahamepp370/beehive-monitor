@@ -1,7 +1,7 @@
 // backend_http_json.h: POST each reading as JSON to a server of your own (e.g. a Raspberry Pi).
 // Turn it on in config.h with  #define BACKEND_HTTP_JSON  and set BACKEND_URL there.
 //
-// Request:  POST BACKEND_URL   Authorization: Bearer <the hive's key from secrets.h>
+// Request:  POST BACKEND_URL   Authorization: Bearer <the hive's key from the hub setup page>
 //   {"hive":1,"seq":42,"time":"2026-12-09T01:00:00Z","name":"Back fence","p1":"Brood","p2":"Top",
 //    "fw":"1.1","t1":34.52,"t2":27.10,"kg":52.31,"volts":3.98,"pct":80,"rssi":-71,"outdoor":-18.25,
 //    "temp_min":30,"weight_min":60,"low_batt":false,"no_cal":false}

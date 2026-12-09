@@ -37,6 +37,6 @@ bool backendPost(const Upload &u) {
   String body = code > 0 ? http.getString() : "";
   http.end(); body.trim();
   Serial.printf("ThingSpeak hive %u #%u: HTTP %d, entry %s\n", u.hive, u.seq, code, body.c_str());
-  if (code == 400 || code == 401) Serial.println("ThingSpeak refused the Write API Key. Check secrets.h.");
+  if (code == 400 || code == 401) Serial.println("ThingSpeak refused the Write API Key. Check the hub setup page (hold BOOT while plugging in).");
   return code == 200 && body != "0";                // "0" = refused (too soon, or bad data)
 }

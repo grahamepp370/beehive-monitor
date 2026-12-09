@@ -52,27 +52,55 @@ More detail: [wiring](docs/wiring.md) · [calibrating the scale](docs/calibratio
    (The app doesn't rely on these names; they're for the ThingSpeak site.)
 3. Save. From **API Keys** note the **Channel ID**, the **Write API Key** (goes in the hub only) and a **Read API Key** (goes in the app).
 
-### 2. Arduino IDE
+### 2. Put the firmware on the two XIAOs (no Arduino needed)
 
-- Boards Manager: **esp32 by Espressif Systems**, version 3.x.
-- Library Manager: **OneWire** and **DallasTemperature** (for the node's probes and the hub's outdoor probe). Bluetooth comes with the board package.
-- For the node, set **Tools > Partition Scheme** to "Huge APP (3MB No OTA)" if the upload says the sketch is too big (Bluetooth + WiFi is large).
-- Board: **XIAO_ESP32C6** for the node; your XIAO model for the hub. Leave "USB CDC On Boot" **Enabled**.
+Ready-made files are in [`firmware/bin`](firmware/bin): `swarm-spy-hub-v1.1.bin` and
+`swarm-spy-node-v1.1.bin`. Each one goes on its XIAO ESP32-C6 like this, from a computer with
+Chrome or Edge:
 
-### 3. Hub
+1. Plug the XIAO into the computer with a USB-C cable (a data cable, not a charge-only one).
+   Do the hub before it goes in its 120 V box: never have USB and mains connected together.
+2. Open https://espressif.github.io/esptool-js/ and click **Connect**. Pick the port that
+   appears (e.g. "USB JTAG/serial debug unit") and click Connect.
+   Nothing shows up? Hold the tiny **B** (BOOT) button on the XIAO, plug it in, then let go.
+3. Under **Program**, set **Flash Address** to `0x0` and **Choose File** the `.bin`.
+4. Click **Program** and wait for it to finish (about a minute). Unplug and plug it back in.
 
-1. In `firmware/hive_hub`, copy `secrets.example.h` to `secrets.h` and put in your WiFi name,
-   password and the ThingSpeak Write API Key. (`secrets.h` is not uploaded to GitHub.)
-2. Upload `hive_hub.ino`. In the Serial Monitor (115200) you should see `WiFi OK, channel N`.
-3. Unplug USB, wire it into its box ([wiring](docs/wiring.md#hub-plugs-into-120-v)) and plug it in where WiFi is good, ideally on the bee-yard side of the house.
+Optional check: click **Disconnect**, then under **Console** click **Start** and press the XIAO's
+**R** (reset) button. You'll see what it's doing.
+
+### 3. Hub: WiFi and the ThingSpeak Write key (from a phone)
+
+1. Power the hub up (USB or its box). The first time, it makes its own WiFi network called
+   **SwarmSpy-Hub**. On a phone, join it with the password **swarmspy**.
+2. A setup page opens by itself (if not, go to http://192.168.4.1).
+3. Pick your house WiFi, type its password, and paste the hive's ThingSpeak **Write API Key**
+   (the channel's *API Keys* tab). Tap **Save and restart**. The hub joins the house WiFi.
+4. Wire it into its box ([wiring](docs/wiring.md#hub-plugs-into-120-v)) and plug it in where WiFi
+   is good, ideally on the bee-yard side of the house.
+
+These are kept inside the hub, never in a file or on GitHub. To change them later (new WiFi
+password, another hive), hold the XIAO's BOOT button while plugging the hub in. If the hub can't
+join the WiFi for 2 minutes after starting, it opens the setup network by itself for 10 minutes,
+then tries the WiFi again.
+
+### Building it yourself (Arduino IDE, optional)
+
+- Boards Manager: **esp32 by Espressif Systems**, version 3.x (the .bin files were built with 3.3.7).
+- Library Manager: **OneWire** and **DallasTemperature**. Bluetooth comes with the board package.
+- Board: **XIAO_ESP32C6**. **Tools > Partition Scheme: "Huge APP (3MB No OTA)"** for both
+  (the node with Bluetooth + WiFi is too big for the default). Leave "USB CDC On Boot" **Enabled**.
+- The hub's WiFi and Write key still come from the phone setup page. (Or copy `secrets.example.h`
+  to `secrets.h` and fill it in; `secrets.h` is never uploaded to GitHub.)
 
 ### 4. Node
 
 1. Wire it up: [docs/wiring.md](docs/wiring.md).
-2. Upload `firmware/hive_node/hive_node.ino`.
+2. Flash `swarm-spy-node-v1.1.bin` (step 2), or upload `firmware/hive_node/hive_node.ino`.
 3. Calibrate the scale and check the probes: [docs/calibration.md](docs/calibration.md).
    The `send` command there checks the link to the hub.
-4. Within a minute the hub's Serial Monitor shows `ThingSpeak hive 1 #1: HTTP 200, entry 1`.
+4. Within a minute the channel on ThingSpeak gets its first entry (or the hub's serial console
+   shows `ThingSpeak hive 1 #1: HTTP 200, entry 1`).
 
 ### 5. App
 
@@ -108,7 +136,7 @@ See [battery.md](docs/battery.md) for a comparison of rates and battery life in 
 
 Each hive gets its own node and its own ThingSpeak channel; one hub serves them all.
 Give each node its own hive number (Setup > This hive > Hive number, or `HIVE_NUMBER` in its
-`config.h`), add a line to `HIVES` in the hub's `config.h` and its Write key to `secrets.h`.
+`config.h`) and give the hub that hive's Write key on its setup page (hold BOOT while plugging it in).
 Each hive gets its own tab in the app.
 
 ## Hives for everyone (share the link)
@@ -157,8 +185,8 @@ POSTs and answers the GETs. Ask when you get there.
 
 | What you see | Likely cause |
 |---|---|
-| Node `send` says the hub did not answer on any channel | Hub not powered or not on WiFi yet; `NET_ID` different in the two `config.h` files; `HIVE_NUMBER` not listed in the hub's `HIVES`. |
-| Hub says `ThingSpeak refused the Write API Key` | Wrong key in `secrets.h`. |
+| Node `send` says the hub did not answer on any channel | Hub not powered or not on WiFi yet; `NET_ID` different in the two `config.h` files; no Write key saved on the hub for that hive number. |
+| Hub says `ThingSpeak refused the Write API Key` | Wrong Write key: hold BOOT while plugging the hub in and enter it again. |
 | App: "ThingSpeak refused the channel ID or Read API Key" | Use the **Read** key; check the channel number. |
 | Temperature shows `--` for one probe | Probe unplugged or the 4.7 kΩ pull-up missing. Run `probes`. |
 | No weights, banner says not calibrated | Do the calibration. |
@@ -171,7 +199,8 @@ POSTs and answers the GETs. Ask when you get there.
 beehive-monitor/
   index.html, sw.js, manifest.webmanifest, icons   the app
   firmware/hive_node/   hive_node.ino, config.h, hive_protocol.h
-  firmware/hive_hub/    hive_hub.ino, config.h, secrets.example.h, hive_protocol.h
+  firmware/hive_hub/    hive_hub.ino, config.h, hub_settings.h (phone setup page), hive_protocol.h
+  firmware/bin/         ready-to-flash .bin files for both
   docs/                 wiring.md, calibration.md, battery.md
 ```
 

@@ -1,8 +1,7 @@
 // config.h: settings for the hub (XIAO ESP32-C6 in its 120 V box, or any XIAO ESP32 on a USB charger).
-// Your WiFi password and ThingSpeak Write API Key go in secrets.h, which is NOT kept in
-// GitHub. Copy secrets.example.h to secrets.h and fill it in.
+// Your WiFi name, WiFi password and each hive's ThingSpeak Write API Key are NOT in here:
+// you type them on a phone the first time the hub starts (see hub_settings.h).
 #pragma once
-#include "secrets.h"
 
 // Must match NET_ID in the node's config.h.
 #define NET_ID             0x5EED2026UL
@@ -13,18 +12,12 @@
 #define TEMP_MINUTES       30
 #define WEIGHT_MINUTES     60
 
-// One line per hive: hive number (set on the node over Bluetooth, or HIVE_NUMBER in its
-// config.h), a fallback name (the name set in the app over Bluetooth wins), and that hive's
-// ThingSpeak Write API Key (from secrets.h). Up to 8 hives.
-struct HiveCfg { uint8_t number; const char *name; const char *writeKey; };
-static const HiveCfg HIVES[] = {
-  { 1, "Hive 1", TS_WRITE_KEY_HIVE1 },
-  // { 2, "Hive 2", TS_WRITE_KEY_HIVE2 },
-};
+// Hives: the hub posts for every hive number that has a Write API Key saved (hub's setup
+// page, up to 4 there; or secrets.h). Hive names come from the node (set in the app).
 
-// Where readings go. Default: ThingSpeak (each hive's Write API Key in secrets.h).
-// For your own server (e.g. a Raspberry Pi), uncomment these two lines; the hive keys in
-// secrets.h are then sent as "Authorization: Bearer <key>". See backend_http_json.h.
+// Where readings go. Default: ThingSpeak (each hive's Write API Key from the setup page).
+// For your own server (e.g. a Raspberry Pi), uncomment these two lines; the hive keys from the
+// setup page are then sent as "Authorization: Bearer <key>". See backend_http_json.h.
 // #define BACKEND_HTTP_JSON
 // #define BACKEND_URL "http://raspberrypi.local:8080/api/readings"
 // Outdoor temperature: a DS18B20 poking out of the bottom of the hub box (cable gland).
@@ -39,3 +32,7 @@ static const HiveCfg HIVES[] = {
 
 // Readings waiting for WiFi or ThingSpeak are kept here (lost if the hub is unplugged).
 #define QUEUE_MAX          96
+
+// The XIAO's BOOT button. Hold it while plugging the hub in to open the WiFi / Write key
+// setup page again. (GPIO 9 on the XIAO C6 and C3; use 0 on a XIAO S3.)
+#define SETUP_PIN            9
