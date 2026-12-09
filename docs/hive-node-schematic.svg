@@ -1,14 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1080" viewBox="0 0 1600 1080" font-family="Helvetica, Arial, sans-serif">
 <rect width="1600" height="1080" fill="#fcfbf7"/>
 <text x="40" y="52" font-size="30" text-anchor="start" font-weight="bold" fill="#263238">Swarm Spy hive node: wiring schematic</text>
-<text x="40" y="80" font-size="15" text-anchor="start" font-weight="normal" fill="#546e7a">XIAO ESP32-C6 · 2 × DS18B20 · HX711 + 4 × 100 kg load cells · 18650 battery. Pins from firmware/hive_node/config.h</text>
+<text x="40" y="80" font-size="15" text-anchor="start" font-weight="normal" fill="#546e7a">XIAO ESP32-C6 · 2 × DS18B20 · HX711 + 4 × 100 kg load cells · Setup button · 18650 battery. Pins from firmware/hive_node/config.h</text>
 <rect x="820" y="260" width="260" height="420" rx="12" fill="#e8f1fb" stroke="#1565c0" stroke-width="3"/>
 <text x="950.0" y="410" font-size="15" text-anchor="middle" font-weight="normal" fill="#1565c0">Seeed Studio</text>
 <text x="950.0" y="436" font-size="21" text-anchor="middle" font-weight="bold" fill="#1565c0">XIAO ESP32-C6</text>
 <text x="950.0" y="460" font-size="13" text-anchor="middle" font-weight="normal" fill="#546e7a" font-style="italic">(5V pin: leave empty)</text>
 <polyline points="819,310 790,310" fill="none" stroke="#37474f" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="830" y="315" font-size="15" text-anchor="start" font-weight="bold" fill="#263238">D1</text>
-<text x="830" y="332" font-size="12" text-anchor="start" font-weight="normal" fill="#78909c">GPIO1</text>
+<text x="830" y="315" font-size="15" text-anchor="start" font-weight="bold" fill="#263238">D4</text>
+<text x="830" y="332" font-size="12" text-anchor="start" font-weight="normal" fill="#78909c">GPIO22</text>
 <polyline points="819,480 790,480" fill="none" stroke="#37474f" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
 <text x="830" y="485" font-size="15" text-anchor="start" font-weight="bold" fill="#263238">D2</text>
 <text x="830" y="502" font-size="12" text-anchor="start" font-weight="normal" fill="#78909c">GPIO2</text>
@@ -214,6 +214,32 @@
 <text x="1260" y="626" font-size="12" text-anchor="middle" font-weight="normal" fill="#78909c" font-style="italic">BAT− is the same as GND</text>
 <text x="1260" y="338" font-size="1" text-anchor="start" font-weight="normal" fill="#263238"></text>
 <text x="1300" y="316" font-size="12" text-anchor="middle" font-weight="normal" fill="#78909c" font-style="italic">battery voltage divider (halves 4.2 V → 2.1 V)</text>
+<polyline points="1040,680 1040,800" fill="none" stroke="#6a1b9a" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1040" y="670" font-size="15" text-anchor="middle" font-weight="bold" fill="#263238">D1</text>
+<text x="1056" y="700" font-size="12" text-anchor="start" font-weight="normal" fill="#78909c">GPIO1</text>
+<circle cx="1040" cy="800" r="5" fill="#6a1b9a"/>
+<polyline points="1040,800 990.0,800" fill="none" stroke="#6a1b9a" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="930.0,800 880,800 880,780" fill="none" stroke="#6a1b9a" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="990.0,800 985.0,809 975.0,791 965.0,809 955.0,791 945.0,809 935.0,791 930.0,800" fill="none" stroke="#37474f" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="880,780 880,758" fill="none" stroke="#d32f2f" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="866,758 894,758" fill="none" stroke="#d32f2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="880" y="750" font-size="14" text-anchor="middle" font-weight="bold" fill="#d32f2f">3V3</text>
+<text x="960.0" y="782" font-size="14" text-anchor="middle" font-weight="bold" fill="#263238">R5  100 kΩ</text>
+<polyline points="1040,800 1040,840" fill="none" stroke="#6a1b9a" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="1040,840 1040,840" fill="none" stroke="#6a1b9a" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1040" cy="844" r="4" fill="none" stroke="#37474f" stroke-width="2"/>
+<circle cx="1040" cy="884" r="4" fill="none" stroke="#37474f" stroke-width="2"/>
+<polyline points="1026,836 1026,892" fill="none" stroke="#37474f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="1026,864 1006,864" fill="none" stroke="#37474f" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="1006,854 1006,874" fill="none" stroke="#37474f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="1040,888 1040,905" fill="none" stroke="#212121" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="1040,905 1040,923" fill="none" stroke="#212121" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="1024,923 1056,923" fill="none" stroke="#212121" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="1030,929 1050,929" fill="none" stroke="#212121" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="1036,935 1044,935" fill="none" stroke="#212121" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="994" y="872" font-size="14" text-anchor="end" font-weight="bold" fill="#6a1b9a">S1 Setup button</text>
+<text x="994" y="889" font-size="12" text-anchor="end" font-weight="normal" fill="#546e7a">waterproof, momentary</text>
+<text x="994" y="905" font-size="12" text-anchor="end" font-weight="normal" fill="#546e7a">press = Bluetooth setup</text>
 <rect x="1110" y="110" width="450" height="170" rx="8" fill="#ffffff" stroke="#b0bec5" stroke-width="1.5"/>
 <text x="1126" y="138" font-size="16" text-anchor="start" font-weight="bold" fill="#263238">How to read this</text>
 <circle cx="1134" cy="161" r="5" fill="#37474f"/>
@@ -239,9 +265,9 @@
 <circle cx="1416" cy="770" r="7" fill="#9e9e9e" stroke="#eceff1" stroke-width="1.5"/>
 <text x="1402" y="775" font-size="12" text-anchor="end" font-weight="bold" fill="#eceff1">5V</text>
 <text x="1444" y="775" font-size="12" text-anchor="start" font-weight="normal" fill="#9e9e9e">leave empty</text>
-<circle cx="1304" cy="802" r="7" fill="#c79100" stroke="#eceff1" stroke-width="1.5"/>
+<circle cx="1304" cy="802" r="7" fill="#6a1b9a" stroke="#eceff1" stroke-width="1.5"/>
 <text x="1318" y="807" font-size="12" text-anchor="start" font-weight="bold" fill="#eceff1">D1</text>
-<text x="1276" y="807" font-size="12" text-anchor="end" font-weight="normal" fill="#c79100">DS18B20 data</text>
+<text x="1276" y="807" font-size="12" text-anchor="end" font-weight="normal" fill="#6a1b9a">Setup button</text>
 <circle cx="1416" cy="802" r="7" fill="#212121" stroke="#eceff1" stroke-width="1.5"/>
 <text x="1402" y="807" font-size="12" text-anchor="end" font-weight="bold" fill="#eceff1">GND</text>
 <text x="1444" y="807" font-size="12" text-anchor="start" font-weight="normal" fill="#212121">GND</text>
@@ -256,8 +282,9 @@
 <text x="1276" y="871" font-size="12" text-anchor="end" font-weight="normal" fill="#2e7d32">HX711 DT</text>
 <circle cx="1416" cy="866" r="7" fill="#546e7a" stroke="#eceff1" stroke-width="1.5"/>
 <text x="1402" y="871" font-size="12" text-anchor="end" font-weight="bold" fill="#eceff1">D10</text>
-<circle cx="1304" cy="898" r="7" fill="#546e7a" stroke="#eceff1" stroke-width="1.5"/>
+<circle cx="1304" cy="898" r="7" fill="#c79100" stroke="#eceff1" stroke-width="1.5"/>
 <text x="1318" y="903" font-size="12" text-anchor="start" font-weight="bold" fill="#eceff1">D4</text>
+<text x="1276" y="903" font-size="12" text-anchor="end" font-weight="normal" fill="#c79100">DS18B20 data</text>
 <circle cx="1416" cy="898" r="7" fill="#546e7a" stroke="#eceff1" stroke-width="1.5"/>
 <text x="1402" y="903" font-size="12" text-anchor="end" font-weight="bold" fill="#eceff1">D9</text>
 <circle cx="1304" cy="930" r="7" fill="#546e7a" stroke="#eceff1" stroke-width="1.5"/>

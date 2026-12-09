@@ -4,7 +4,7 @@
 
 ![Hive node wiring schematic](hive-node-schematic.png)
 
-Full-size, zoomable version: [hive-node-schematic.svg](hive-node-schematic.svg). R1 to R4 and C1 in the schematic are the parts in the table below.
+Full-size, zoomable version: [hive-node-schematic.svg](hive-node-schematic.svg). The resistors, capacitor and button in it are the same parts as in the table below.
 
 ```
                       XIAO ESP32-C6 (top view, USB-C up)
