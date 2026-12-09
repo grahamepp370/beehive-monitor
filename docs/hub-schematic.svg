@@ -3,7 +3,7 @@
 <text x="40" y="52" font-size="30" text-anchor="start" font-weight="bold" fill="#263238">Swarm Spy hub: wiring schematic</text>
 <text x="40" y="80" font-size="15" text-anchor="start" font-weight="normal" fill="#546e7a">120 VAC plug-in hub: CUI 12 V supply → DROK buck to 5 V → XIAO ESP32-C6 5V pin with external antenna</text>
 <rect x="250" y="120" width="1110" height="560" rx="14" fill="none" stroke="#78909c" stroke-width="2.5" stroke-dasharray="4 4"/>
-<text x="270" y="145" font-size="15" text-anchor="start" font-weight="bold" fill="#546e7a">Weatherproof plastic junction box</text>
+<text x="290" y="145" font-size="15" text-anchor="start" font-weight="bold" fill="#546e7a">Weatherproof plastic junction box</text>
 <rect x="270" y="170" width="420" height="490" rx="10" fill="#fdecea" stroke="#e57373" stroke-width="1.5" stroke-dasharray="4 4"/>
 <text x="285" y="195" font-size="13" text-anchor="start" font-weight="bold" fill="#d32f2f">⚠ 120 VAC: keep this side apart from the low-voltage side</text>
 <rect x="710" y="170" width="630" height="490" rx="10" fill="#f1f8e9" stroke="#9ccc65" stroke-width="1.5" stroke-dasharray="4 4"/>
@@ -27,14 +27,21 @@
 <text x="470" y="385" font-size="13" text-anchor="start" font-weight="bold" fill="#263238">AC L</text>
 <text x="470" y="435" font-size="13" text-anchor="start" font-weight="bold" fill="#263238">AC N</text>
 <text x="470" y="480" font-size="13" text-anchor="start" font-weight="bold" fill="#263238">⏚ FG</text>
-<polyline points="185,380 332,380" fill="none" stroke="#212121" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
-<rect x="332" y="369" width="56" height="22" rx="11" fill="#fff" stroke="#455a64" stroke-width="2"/>
-<polyline points="340,380 380,380" fill="none" stroke="#212121" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
-<polyline points="388,380 460,380" fill="none" stroke="#212121" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="360" y="310" font-size="14" text-anchor="middle" font-weight="bold" fill="#263238">F1</text>
-<text x="360" y="328" font-size="12" text-anchor="middle" font-weight="normal" fill="#263238">250 VAC fuse</text>
-<text x="360" y="343" font-size="12" text-anchor="middle" font-weight="normal" fill="#263238">0.5 A slow-blow</text>
-<text x="360" y="358" font-size="12" text-anchor="middle" font-weight="normal" fill="#546e7a">5×20 mm, in holder</text>
+<rect x="212" y="234" width="40" height="32" rx="10" fill="#212121" stroke="#212121" stroke-width="1"/>
+<polyline points="218,234 218,266" fill="none" stroke="#616161" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="227,234 227,266" fill="none" stroke="#616161" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="236,234 236,266" fill="none" stroke="#616161" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="245,234 245,266" fill="none" stroke="#616161" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="250" y="238" width="54" height="24" rx="4" fill="#37474f" stroke="#37474f" stroke-width="1"/>
+<polyline points="244,228 244,272" fill="none" stroke="#b0bec5" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="185,380 320,380 320,256 304,256" fill="none" stroke="#212121" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="304,244 340,244 340,380 460,380" fill="none" stroke="#212121" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="40" y="206" font-size="14" text-anchor="start" font-weight="bold" fill="#263238">F1 fuse in the box wall</text>
+<text x="40" y="224" font-size="12" text-anchor="start" font-weight="normal" fill="#263238">3 A fast-blow, 5×20 mm</text>
+<text x="40" y="239" font-size="12" text-anchor="start" font-weight="normal" fill="#263238">250 VAC glass fuse</text>
+<text x="40" y="254" font-size="12" text-anchor="start" font-weight="normal" fill="#263238">waterproof holder,</text>
+<text x="40" y="269" font-size="12" text-anchor="start" font-weight="normal" fill="#263238">cap outside the box</text>
+<text x="40" y="284" font-size="12" text-anchor="start" font-weight="normal" fill="#546e7a">on the hot wire</text>
 <polyline points="185,430 460,430" fill="none" stroke="#9e9e9e" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
 <polyline points="185,475 460,475" fill="none" stroke="#2e7d32" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
 <text x="420" y="497" font-size="11" text-anchor="middle" font-weight="normal" fill="#2e7d32">to the FG terminal</text>
@@ -84,7 +91,7 @@
 <rect x="40" y="710" width="1520" height="300" rx="8" fill="#ffffff" stroke="#b0bec5" stroke-width="1.5"/>
 <text x="58" y="740" font-size="17" text-anchor="start" font-weight="bold" fill="#263238">Before you power it up</text>
 <text x="58" y="770" font-size="14" text-anchor="start" font-weight="bold" fill="#d32f2f">1.</text>
-<text x="84" y="770" font-size="14" text-anchor="start" font-weight="normal" fill="#d32f2f">F1 must be rated 250 VAC (a glass or ceramic 5×20 mm fuse). Automotive blade fuses are only rated 32 V and are not safe on 120 V.</text>
+<text x="84" y="770" font-size="14" text-anchor="start" font-weight="normal" fill="#d32f2f">F1: 3 A fast-blow 5×20 mm 250 VAC fuse in the waterproof holder on the box wall, on the hot wire. Keep the cap screwed tight. No blade fuses on 120 V.</text>
 <text x="58" y="804" font-size="14" text-anchor="start" font-weight="bold" fill="#d32f2f">2.</text>
 <text x="84" y="804" font-size="14" text-anchor="start" font-weight="normal" fill="#d32f2f">Set the DROK to 5.0 V with a multimeter BEFORE you connect the XIAO (keep it between 4.8 and 5.2 V). Dab nail polish on the pot so it can&#39;t drift.</text>
 <text x="58" y="838" font-size="14" text-anchor="start" font-weight="bold" fill="#263238">3.</text>
