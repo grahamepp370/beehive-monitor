@@ -1,5 +1,7 @@
-// Copy this file to secrets.h (same folder) and fill it in. secrets.h is ignored by git,
-// so your password and keys never end up on GitHub.
+// OPTIONAL. You don't need this file: the hub asks for the WiFi and Write keys on a phone the
+// first time it starts (see hub_settings.h). If you build the firmware yourself and would
+// rather bake them in, copy this file to secrets.h (same folder) and fill it in.
+// secrets.h is ignored by git, so your password and keys never end up on GitHub.
 #pragma once
 
 #define WIFI_SSID            "your-house-wifi"
