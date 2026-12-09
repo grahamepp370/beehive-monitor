@@ -10,8 +10,10 @@
 // worked last time, and if the hub stops answering it tries channels 1 to 13 until it does.
 // Nothing to set by hand; if the router changes channel the node follows on its next wake.
 //
-// Setup menu (calibration, probe check, link test): connect USB, open the Serial Monitor at
-// 115200, press RESET on the board and type m within 10 seconds. See docs/calibration.md.
+// Setup from the phone: press the Setup button on the box (or RESET) and connect from the
+// Swarm Spy app's Setup tab within 5 minutes: live readings, tare, set the weight in lb.
+// Setup over USB (same things, plus probe check): Serial Monitor at 115200, press RESET and
+// type m within 10 seconds. See docs/calibration.md.
 //
 // Board: "XIAO_ESP32C6" from the esp32 board package (Espressif) 3.x.
 // Libraries: OneWire, DallasTemperature (Library Manager). The HX711 is read directly.
@@ -26,11 +28,13 @@
 #include <OneWire.h>
 #include <DallasTemperature.h>
 #include <sys/time.h>
+#include <BLEDevice.h>
+#include <BLEServer.h>
 #include "config.h"
 #include "hive_protocol.h"
 
 #define FW_MAJOR 1
-#define FW_MINOR 0
+#define FW_MINOR 1
 
 // ---------- kept in RTC memory through deep sleep (lost if the battery comes out) ----------
 #define STATE_MAGIC 0xBEE51DE1UL
@@ -402,6 +406,112 @@ void menu() {
 }
 
 // =====================================================================================
+// Bluetooth setup (the Swarm Spy app's Setup tab). Press the Setup button on the box (or
+// RESET): the node stays awake for SETUP_MINUTES, shows live readings to the app, and takes
+// tare / set-weight / calibrate commands. Commands are plain text lines, like the coop monitor.
+// =====================================================================================
+#define BLE_SVC "68697665-0000-4b5a-9e1a-73776172796d"
+#define BLE_CMD "68697665-0001-4b5a-9e1a-73776172796d"
+#define BLE_STA "68697665-0002-4b5a-9e1a-73776172796d"
+BLECharacteristic *bleSta = nullptr;
+volatile bool bleConnected = false;
+volatile bool bleHasCmd = false;
+String bleCmd, bleMsg = "Ready.";
+uint32_t bleActive = 0;      // millis() of the last connect or command
+
+class SrvCb : public BLEServerCallbacks {
+  void onConnect(BLEServer *s) override { bleConnected = true; bleActive = millis(); }
+  void onDisconnect(BLEServer *s) override { bleConnected = false; bleActive = millis(); BLEDevice::startAdvertising(); }
+};
+class CmdCb : public BLECharacteristicCallbacks {
+  void onWrite(BLECharacteristic *c) override {
+    String v = String(c->getValue().c_str()); v.trim();
+    if (v.length() && !bleHasCmd) { bleCmd = v; bleHasCmd = true; }
+  }
+};
+
+const float LB_PER_KG = 2.20462f;
+
+void bleSetup() {
+  char name[24]; snprintf(name, sizeof name, "SwarmSpy Hive %d", HIVE_NUMBER);
+  BLEDevice::init(name);
+  BLEServer *srv = BLEDevice::createServer();
+  srv->setCallbacks(new SrvCb());
+  BLEService *svc = srv->createService(BLE_SVC);
+  BLECharacteristic *cmd = svc->createCharacteristic(BLE_CMD, BLECharacteristic::PROPERTY_WRITE);
+  cmd->setCallbacks(new CmdCb());
+  bleSta = svc->createCharacteristic(BLE_STA, BLECharacteristic::PROPERTY_READ);   // the app polls it
+  svc->start();
+  BLEAdvertising *adv = BLEDevice::getAdvertising();
+  adv->addServiceUUID(BLE_SVC);
+  adv->setScanResponse(true);
+  BLEDevice::startAdvertising();
+  Serial.printf("Bluetooth setup on as '%s' for %d minutes.\n", name, SETUP_MINUTES);
+
+  hxWake(); delay(HX_SETTLE_MS);
+  bleActive = millis();
+  uint32_t lastTemp = 0;
+  float c1 = NAN, c2 = NAN, kg = NAN;
+  int32_t raw = 0; bool rawOk = false;
+  for (;;) {
+    uint32_t limit = (bleConnected ? 20UL : (uint32_t)SETUP_MINUTES) * 60000UL;
+    if (millis() - bleActive > limit) break;
+
+    // live readings: weight every loop (~0.6 s), temperatures every 3 s
+    int32_t r; if (hxAverage(6, r)) { raw = r; rawOk = true; kg = rawToKg(r); } else rawOk = false;
+    if (probes && millis() - lastTemp > 3000) {
+      if (lastTemp) { c1 = probeC(0); c2 = probeC(1); }
+      ds.requestTemperatures(); lastTemp = millis();
+    }
+
+    if (bleHasCmd) {
+      String c = bleCmd; bleHasCmd = false; bleActive = millis();
+      int eq = c.indexOf('='); String k = eq > 0 ? c.substring(0, eq) : c; float v = eq > 0 ? c.substring(eq + 1).toFloat() : 0;
+      int32_t a;
+      if (k == "tare") {
+        if (hxAverage(48, a)) { calOffset = a; saveCal(); bleMsg = "Scale zeroed."; } else bleMsg = "The scale isn't answering. Check the HX711 wiring.";
+      } else if (k == "setlb" || k == "setkg") {
+        float want = k == "setlb" ? v / LB_PER_KG : v;
+        if (!calPerKg) bleMsg = "Calibrate first (tare, then a known weight).";
+        else if (v <= 0) bleMsg = "Enter the weight.";
+        else if (hxAverage(48, a)) { calOffset = a - (int32_t)lroundf(want * calPerKg); saveCal(); bleMsg = "Weight set. Calibration kept."; }
+        else bleMsg = "The scale isn't answering.";
+      } else if (k == "callb" || k == "calkg") {
+        float known = k == "callb" ? v / LB_PER_KG : v;
+        if (known <= 0) bleMsg = "Enter the known weight.";
+        else if (!hxAverage(48, a)) bleMsg = "The scale isn't answering.";
+        else { float per = (a - calOffset) / known;
+          if (fabsf(per) < 50) bleMsg = "Hardly any change from zero. Tare with the platform empty first, then put the weight on.";
+          else { calPerKg = per; saveCal(); bleMsg = "Calibrated and saved."; } }
+      } else if (k == "send") {
+        hxSleep();
+        HiveReading m = measure(true); keep(m);
+        int n = sendBacklog(true); radioStop();
+        bleMsg = n ? String("Sent to the hub on WiFi channel " + String(stChannel) + ".") : String("The hub didn't answer. Is it plugged in and on WiFi?");
+        hxWake(); delay(HX_SETTLE_MS);
+      } else if (k == "sleep") { bleMsg = "Going to sleep."; break; }
+      else bleMsg = "Unknown command.";
+      Serial.println(bleMsg);
+    }
+
+    char js[320];
+    uint32_t left = (limit - min<uint32_t>(limit, millis() - bleActive)) / 1000;
+    uint16_t mv = batteryMv();
+    String m = bleMsg; m.replace("\"", "'");
+    snprintf(js, sizeof js,
+      "{\"n\":%d,\"fw\":\"%d.%d\",\"t1\":%s,\"t2\":%s,\"kg\":%s,\"raw\":%ld,\"cal\":%d,\"mv\":%u,\"ch\":%u,\"hub\":%d,\"left\":%lu,\"m\":\"%s\"}",
+      HIVE_NUMBER, FW_MAJOR, FW_MINOR,
+      isnan(c1) ? "null" : String(c1, 2).c_str(), isnan(c2) ? "null" : String(c2, 2).c_str(),
+      (rawOk && calPerKg) ? String(kg, 3).c_str() : "null", (long)raw, calPerKg ? 1 : 0, mv, stChannel, stHubKnown ? 1 : 0,
+      (unsigned long)left, m.c_str());
+    bleSta->setValue((uint8_t *)js, strlen(js));
+  }
+  hxSleep();
+  BLEDevice::deinit(false);
+  Serial.println("Bluetooth setup finished.");
+}
+
+// =====================================================================================
 void setup() {
   setCpuFrequencyMhz(80);              // plenty for this, and the radio still works
   Serial.begin(115200);
@@ -413,7 +523,9 @@ void setup() {
 
   esp_sleep_wakeup_cause_t why = esp_sleep_get_wakeup_cause();
   bool timerWake = (why == ESP_SLEEP_WAKEUP_TIMER);
-  if (!timerWake || stMagic != STATE_MAGIC) {   // power on or RESET: start fresh
+  bool buttonWake = (why == ESP_SLEEP_WAKEUP_EXT1);
+  pinMode(PIN_BUTTON, INPUT);          // external 100 kΩ pull-up
+  if ((!timerWake && !buttonWake) || stMagic != STATE_MAGIC) {   // power on or RESET: start fresh
     if (stMagic != STATE_MAGIC) { stChannel = 0; stHubKnown = false; stSeq = 0; }
     stCount = 0;                       // the clock restarted, so old readings' times are lost
     stMagic = STATE_MAGIC; stWakes = 0; stFails = 0;
@@ -422,12 +534,14 @@ void setup() {
   loadCal();
   findProbes();
 
-  if (!timerWake) {
+  if (!timerWake && !buttonWake) {
     delay(1500);                       // give the USB port time to appear
-    Serial.println(F("\nHive node. Type m and Enter within 10 seconds for the setup menu."));
+    Serial.println(F("\nHive node. Type m and Enter within 10 seconds for the USB setup menu."));
     String s = readLine(10000);
     if (s.length() && (s[0] == 'm' || s[0] == 'M')) menu();
   }
+  // Setup button or RESET: Bluetooth setup for the app, then carry on as normal.
+  if (!timerWake) bleSetup();
 
   // ---- what this wake does ----
   uint32_t every = max(1, (stWeightMin + stTempMin / 2) / stTempMin);   // weight every Nth wake
@@ -453,6 +567,7 @@ void setup() {
   uint64_t us = (uint64_t)sleepMin * 60ULL * 1000000ULL;
   uint64_t awake = (uint64_t)millis() * 1000ULL;
   if (timerWake && us > awake + 5000000ULL) us -= awake;   // keep the hourly rhythm
+  if (buttonWake) stWakes--;                               // a button visit doesn't shift the weighing rhythm
   Serial.flush();
 
   hxSleep();
@@ -461,6 +576,7 @@ void setup() {
   gpio_deep_sleep_hold_en();
 #endif
   esp_sleep_enable_timer_wakeup(us);
+  esp_sleep_enable_ext1_wakeup_io(1ULL << PIN_BUTTON, ESP_EXT1_WAKEUP_ANY_LOW);   // Setup button
   esp_deep_sleep_start();
 }
 

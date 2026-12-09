@@ -11,12 +11,13 @@
 
 // ---- How often (minutes). The hub can override these without touching the node:
 //      see TEMP_MINUTES / WEIGHT_MINUTES in the hub's config.h. ----
-#define TEMP_MINUTES       60     // temperature (and battery) reading
-#define WEIGHT_MINUTES     240    // weight reading; rounded to a multiple of TEMP_MINUTES
+#define TEMP_MINUTES       30     // temperature (and battery) reading
+#define WEIGHT_MINUTES     60     // weight reading; rounded to a multiple of TEMP_MINUTES
 
 // ---- Pins (XIAO ESP32-C6). See docs/wiring.md. ----
 #define PIN_BATT           D0     // battery divider midpoint (2 x 1 MΩ, 100 nF to GND)
-#define PIN_ONEWIRE        D1     // both DS18B20 data wires, 4.7 kΩ pull-up to 3V3
+#define PIN_BUTTON         D1     // Setup button to GND, 100 kΩ pull-up to 3V3. Wakes the node into Bluetooth setup
+#define PIN_ONEWIRE        D4     // both DS18B20 data wires, 4.7 kΩ pull-up to 3V3
 #define PIN_HX_SCK         D2     // HX711 SCK, 10 kΩ pull-up to 3V3 keeps the HX711 off while asleep
 #define PIN_HX_DOUT        D3     // HX711 DT / DOUT
 
@@ -35,6 +36,9 @@
 
 // ---- DS18B20 ----
 #define DS_RESOLUTION      11     // 11 bits = 0.125 °C, 375 ms; 12 bits = 0.0625 °C, 750 ms
+
+// ---- Bluetooth setup: how long the node stays awake for the app after the Setup button ----
+#define SETUP_MINUTES      5      // with nobody connected; up to 20 minutes while the app is connected
 
 // ---- Readings kept while the hub can't be reached (sent later, with their real times) ----
 #define BACKLOG_MAX        48

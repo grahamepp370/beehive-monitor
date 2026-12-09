@@ -10,8 +10,8 @@
 // How often the hive node takes readings, in minutes. The hub hands these to the node every
 // time it answers, so you can change them here and reflash only the hub (the one indoors).
 // The node picks up the new times after its next reading. 0 = use the node's own config.h.
-#define TEMP_MINUTES       60
-#define WEIGHT_MINUTES     240
+#define TEMP_MINUTES       30
+#define WEIGHT_MINUTES     60
 
 // One line per hive: hive number (HIVE_NUMBER in that node's config.h), name shown in the
 // app, and that hive's ThingSpeak Write API Key (from secrets.h). Up to 8 hives.

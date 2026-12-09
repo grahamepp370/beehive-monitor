@@ -10,10 +10,10 @@ Full-size, zoomable version: [hive-node-schematic.svg](hive-node-schematic.svg).
                       XIAO ESP32-C6 (top view, USB-C up)
                      ┌───────────[USB]───────────┐
   battery divider ── │ D0                     5V │   (leave empty)
-  DS18B20 data   ─── │ D1                    GND │ ── GND bus
+  Setup button   ─── │ D1                    GND │ ── GND bus
   HX711 SCK      ─── │ D2                    3V3 │ ── 3V3 bus
   HX711 DT       ─── │ D3                    D10 │
-                     │ D4                     D9 │
+  DS18B20 data   ─── │ D4                     D9 │
                      │ D5                     D8 │
                      │ D6                     D7 │
                      └───────────────────────────┘
@@ -27,7 +27,8 @@ Full-size, zoomable version: [hive-node-schematic.svg](hive-node-schematic.svg).
 | BAT+ | 1 MΩ → **D0** → 1 MΩ → GND | Battery voltage divider (halves 4.2 V to 2.1 V). Add a **100 nF** capacitor from D0 to GND so the ADC reads it properly. Draws only 2 µA. |
 | Both DS18B20 red | **3V3** | |
 | Both DS18B20 black | **GND** | |
-| Both DS18B20 yellow (data) | **D1** | One **4.7 kΩ** resistor from D1 to 3V3 (just one for both probes). |
+| Both DS18B20 yellow (data) | **D4** | One **4.7 kΩ** resistor from D4 to 3V3 (just one for both probes). |
+| Setup button (waterproof momentary push button on the box) | **D1** and **GND** | Plus a **100 kΩ** resistor from D1 to 3V3. Pressing it wakes the node into Bluetooth setup for the app. Draws nothing when not pressed. |
 | HX711 VCC (and VDD if the board has both) | **3V3** | |
 | HX711 GND | **GND** | |
 | HX711 DT (DOUT) | **D3** | |
@@ -51,7 +52,7 @@ These notes assume **4-wire** load cells (the bar or "S" type, each a full bridg
 - Colours vary by maker. Check your cells' data sheet; if the weight goes *down* when you press on the platform, just swap A+ and A−. The calibration also works with the sign reversed, so this is cosmetic.
 - If your cells have **3 wires** (half-bridge, like bathroom scale cells), the wiring is different: four half-bridges are combined into one bridge. Say so and I'll draw that version.
 - Four 100 kg cells give a 400 kg platform. A strong hive with supers is 60 to 120 kg, so there is lots of headroom for snow, a lid, and a beekeeper leaning on it.
-- In parallel, four 1000 Ω cells look like 250 Ω (13 mA while weighing). Four 350 Ω cells are about 90 Ω (37 mA while weighing). Either is fine because they are only powered for about 2 seconds every 4 hours.
+- In parallel, four 1000 Ω cells look like 250 Ω (13 mA while weighing). Four 350 Ω cells are about 90 Ω (37 mA while weighing). Either is fine because they are only powered for about 2 seconds an hour.
 
 **Mechanics matter more than electronics for a good scale:**
 - Each bar cell has one end fixed to the frame and the other end carrying the top board, with the arrow on the cell pointing in the direction of the load (down).
