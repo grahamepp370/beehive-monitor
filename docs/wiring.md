@@ -72,6 +72,27 @@ These notes assume **4-wire** load cells (the bar or "S" type, each a full bridg
 - Any small weatherproof box with a cable gland for the probes and the load cell cable. Mount it on the platform frame, not on the weighed part, so the box isn't weighed.
 - **Cold:** Li-ion cells lose a lot of capacity below −10 °C and the voltage sags. In a Saskatchewan winter, put the box on the sunny side, against the hive, or inside the hive wrap. Don't charge the cell below 0 °C (bring it inside to charge).
 
-## Hub (in the house)
+## Hub (plugs into 120 V)
 
-Any XIAO ESP32 (C3, C6, S3) on a USB phone charger, somewhere the house WiFi is good and as close to the hive as convenient, for example a window sill facing the bee yard. No other wiring.
+![Hub wiring schematic](hub-schematic.png)
+
+Full-size version: [hub-schematic.svg](hub-schematic.svg).
+
+The hub is a XIAO ESP32-C6 in a weatherproof plastic junction box with a 3-prong pigtail plug: a CUI 120 VAC to 12 VDC supply, a fuse, a DROK buck converter set to 3.30 V, and an external 2.4 GHz antenna through a u.FL to SMA bulkhead. The firmware selects the external antenna (`USE_EXTERNAL_ANTENNA 1` in `hive_hub/config.h`; set it to 0 if you run the hub without one).
+
+| From | To | Notes |
+|---|---|---|
+| Plug L (hot, black) | **F1** → CUI **AC L** | F1 must be rated **250 VAC** (5×20 mm, 0.5 A slow-blow, in a holder). Automotive blade fuses are only rated 32 V. |
+| Plug N (neutral, white) | CUI **AC N** | |
+| Plug G (ground, green) | CUI **FG / ⏚** | |
+| CUI **+V** (12 V) | **F2** (1 A blade fuse) → DROK **IN+** | A blade fuse is fine here, on the 12 V side. |
+| CUI **−V** | DROK **IN−** | |
+| DROK **OUT+** (3.30 V) | XIAO **3V3** | **Set 3.30 V with a meter before connecting the XIAO.** Above 3.6 V damages it. Optional 100 µF capacitor across 3V3 and GND at the XIAO. |
+| DROK **OUT−** | XIAO **GND** | |
+| XIAO u.FL socket | SMA bulkhead → antenna | Short u.FL to SMA pigtail. |
+
+- **Safer option:** set the DROK to **5.0 V** and wire OUT+ to the XIAO **5V** pin instead. The XIAO's own regulator makes the 3.3 V, so a bumped pot can't damage it.
+- **Don't plug USB-C into the XIAO while the box is plugged into the wall.** Unplug the mains to flash it.
+- Plug it into a **GFCI** outlet, use a cord grip, keep the 120 V wiring apart from the low-voltage side, and hang the box with the cord coming out the bottom with a drip loop.
+- Check the CUI's lowest rated temperature: many are only rated to −20 or −30 °C.
+- Put it where the house WiFi is good and as close to the hive as convenient.

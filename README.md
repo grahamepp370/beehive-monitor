@@ -34,7 +34,7 @@ More detail: [wiring](docs/wiring.md) · [calibrating the scale](docs/calibratio
 | Part | Notes |
 |---|---|
 | Seeed XIAO ESP32-C6 | the node |
-| Any XIAO ESP32 (C3, C6 or S3) + USB charger | the hub |
+| Seeed XIAO ESP32-C6 + CUI 120 V→12 V supply, DROK buck (3.3 V), fuses, u.FL→SMA antenna, plastic junction box | the hub (see [wiring](docs/wiring.md#hub-plugs-into-120-v)); a plain USB charger also works with `USE_EXTERNAL_ANTENNA 0` |
 | 18650 Li-ion cell (protected if possible) + single holder | solder the holder to the BAT+/BAT− pads |
 | 2 × DS18B20 waterproof stainless probes | 3 m leads are handy |
 | 4 × 100 kg 4-wire load cells + HX711 board | plus a small junction box |
@@ -63,7 +63,7 @@ More detail: [wiring](docs/wiring.md) · [calibrating the scale](docs/calibratio
 1. In `firmware/hive_hub`, copy `secrets.example.h` to `secrets.h` and put in your WiFi name,
    password and the ThingSpeak Write API Key. (`secrets.h` is not uploaded to GitHub.)
 2. Upload `hive_hub.ino`. In the Serial Monitor (115200) you should see `WiFi OK, channel N`.
-3. Plug it into a USB charger where WiFi is good, ideally on the bee-yard side of the house.
+3. Unplug USB, wire it into its box ([wiring](docs/wiring.md#hub-plugs-into-120-v)) and plug it in where WiFi is good, ideally on the bee-yard side of the house.
 
 ### 4. Node
 

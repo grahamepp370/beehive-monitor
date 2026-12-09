@@ -1,4 +1,4 @@
-// config.h: settings for the hub (any XIAO ESP32 on a USB charger in the house).
+// config.h: settings for the hub (XIAO ESP32-C6 in its 120 V box, or any XIAO ESP32 on a USB charger).
 // Your WiFi password and ThingSpeak Write API Key go in secrets.h, which is NOT kept in
 // GitHub. Copy secrets.example.h to secrets.h and fill it in.
 #pragma once
@@ -27,5 +27,9 @@ static const HiveCfg HIVES[] = {
 // secrets.h are then sent as "Authorization: Bearer <key>". See backend_http_json.h.
 // #define BACKEND_HTTP_JSON
 // #define BACKEND_URL "http://raspberrypi.local:8080/api/readings"
+// XIAO ESP32-C6 antenna: 1 = external antenna on the u.FL socket (the 120 V hub box has one,
+// through an SMA bulkhead), 0 = the small built-in ceramic antenna.
+#define USE_EXTERNAL_ANTENNA 1
+
 // Readings waiting for WiFi or ThingSpeak are kept here (lost if the hub is unplugged).
 #define QUEUE_MAX          96

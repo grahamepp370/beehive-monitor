@@ -133,7 +133,7 @@ void setup() {
   delay(1000);
 #ifdef ARDUINO_XIAO_ESP32C6
   pinMode(3, OUTPUT); digitalWrite(3, LOW);          // XIAO C6: power the antenna switch
-  pinMode(14, OUTPUT); digitalWrite(14, LOW);        // built-in antenna (HIGH = U.FL)
+  pinMode(14, OUTPUT); digitalWrite(14, USE_EXTERNAL_ANTENNA ? HIGH : LOW);   // HIGH = u.FL socket
 #endif
   WiFi.mode(WIFI_STA);
   WiFi.setSleep(false);                              // radio always listening, or ESP-NOW messages get missed
