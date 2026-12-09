@@ -109,6 +109,22 @@ Give each node its own hive number (Setup > This hive > Hive number, or `HIVE_NU
 `config.h`), add a line to `HIVES` in the hub's `config.h` and its Write key to `secrets.h`.
 Each hive gets its own tab in the app.
 
+## Moving off ThingSpeak later (e.g. to a Raspberry Pi)
+
+ThingSpeak is only used in two small, swappable places, so nothing else has to change:
+
+- **Hub:** `firmware/hive_hub/backend_thingspeak.h` does the upload. `backend_http_json.h`
+  already POSTs the same reading as JSON to any URL (format in that file). To switch, uncomment
+  `BACKEND_HTTP_JSON` and `BACKEND_URL` in the hub's `config.h` and reflash the hub only.
+- **App:** `SOURCES` in `index.html` reads the data. The `json` source already reads from your
+  own server: `GET <url>?hive=N&start=..&end=..` answering a JSON list (format in the code).
+  Add the hive under *Setup > This phone > Add a hive without Bluetooth > your own server's URL*.
+- **Node:** knows nothing about ThingSpeak (it only talks ESP-NOW to the hub). It just stores the
+  channel ID and Read key so phones can find the data.
+
+The Pi side is a small web app with a database (for example Python + SQLite) that stores the
+POSTs and answers the GETs. Ask when you get there.
+
 ## Troubleshooting
 
 | What you see | Likely cause |

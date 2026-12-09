@@ -22,7 +22,10 @@ static const HiveCfg HIVES[] = {
   // { 2, "Hive 2", TS_WRITE_KEY_HIVE2 },
 };
 
-// ThingSpeak's free plan takes one update every 15 seconds per channel.
-#define TS_GAP_MS          16000
+// Where readings go. Default: ThingSpeak (each hive's Write API Key in secrets.h).
+// For your own server (e.g. a Raspberry Pi), uncomment these two lines; the hive keys in
+// secrets.h are then sent as "Authorization: Bearer <key>". See backend_http_json.h.
+// #define BACKEND_HTTP_JSON
+// #define BACKEND_URL "http://raspberrypi.local:8080/api/readings"
 // Readings waiting for WiFi or ThingSpeak are kept here (lost if the hub is unplugged).
 #define QUEUE_MAX          96

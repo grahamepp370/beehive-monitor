@@ -2,28 +2,31 @@
 //
 // It joins the house WiFi, listens for the hive node's ESP-NOW messages, answers each one
 // (so the node knows it arrived, which channel to use, and how often to measure), and posts
-// the readings to ThingSpeak, at most one update every 16 seconds as the free plan allows.
+// the readings on (ThingSpeak by default, at most one update every 16 seconds as its free plan allows).
 // Readings the node saved up while the hub was away are posted with the time they were
 // measured, so the charts have no gaps.
 //
 // ESP-NOW and WiFi share one radio, so the hub listens on whatever channel the router uses.
 // The node finds that channel by itself. Nothing to set.
 //
-// ThingSpeak fields (one channel per hive):
-//   1 Temperature probe 1 (°C)   2 Temperature probe 2 (°C)   3 Weight (kg)
-//   4 Battery (V)                5 Battery (%)                6 Signal at the hub (dBm)
-//   status: n=<hive name>;p1=<probe 1 name>;p2=<probe 2 name>;fw=<node firmware>;ti=<temp minutes>;wi=<weight minutes>[;lb=1][;nc=1]
+// Where readings go is kept in one small file, so it can change without touching the rest:
+//   backend_thingspeak.h  (default) ThingSpeak, one channel per hive; field list in that file
+//   backend_http_json.h   POST JSON to your own server, e.g. a Raspberry Pi
+// Choose in config.h.
 //
 // Board: your XIAO from the esp32 board package (Espressif) 3.x. No extra libraries.
 
 #include <WiFi.h>
 #include <esp_wifi.h>
 #include <esp_now.h>
-#include <HTTPClient.h>
-#include <WiFiClientSecure.h>
 #include <time.h>
 #include "config.h"
 #include "hive_protocol.h"
+#if defined(BACKEND_HTTP_JSON)
+#include "backend_http_json.h"
+#else
+#include "backend_thingspeak.h"
+#endif
 
 #define NHIVES (sizeof(HIVES) / sizeof(HIVES[0]))
 
@@ -83,53 +86,35 @@ int batteryPct(uint16_t mv) {
   return 100;
 }
 
-String urlEncode(const String &s) {
-  String o; char b[4];
-  for (char c : s) { if (isalnum((unsigned char)c) || c == '-' || c == '_' || c == '.') o += c; else { snprintf(b, sizeof b, "%%%02X", (uint8_t)c); o += b; } }
-  return o;
-}
-
-// Post the oldest waiting reading. true = done (posted, or dropped as hopeless).
+// Turn one reading into an Upload and hand it to the backend chosen in config.h.
+// true = done (stored, or dropped as hopeless).
 bool postOne(const Pending &p) {
   const HiveReading &r = p.r;
   const HiveCfg *c = hiveCfg(r.hive);
   if (!c) return true;
 
+  Upload u = {};
   // When was it measured? Needs the internet clock unless it's fresh.
   uint32_t ageSec = r.ageSec + (millis() - p.gotMs) / 1000;
-  String when;
   if (timeOk()) {
     time_t t = time(nullptr) - ageSec; struct tm g; gmtime_r(&t, &g);
-    char b[24]; strftime(b, sizeof b, "%Y-%m-%dT%H:%M:%SZ", &g); when = b;
+    char b[24]; strftime(b, sizeof b, "%Y-%m-%dT%H:%M:%SZ", &g); u.when = b;
   } else if (ageSec > 120) return false;            // wait for the clock
 
-  String u = "https://api.thingspeak.com/update?api_key=" + String(c->writeKey);
-  if (r.flags & RF_T1) u += "&field1=" + String(r.t1 / 100.0, 2);
-  if (r.flags & RF_T2) u += "&field2=" + String(r.t2 / 100.0, 2);
-  if (r.flags & RF_WEIGHT) u += "&field3=" + String(r.weightG / 1000.0, 2);
-  if (r.flags & RF_BATT) { u += "&field4=" + String(r.battMv / 1000.0, 2); u += "&field5=" + String(batteryPct(r.battMv)); }
-  if (p.rssi) u += "&field6=" + String(p.rssi);
   // Names come from the node (set in the app over Bluetooth); config.h's name is the fallback.
   auto txt = [](const char *f, size_t n) { char b[32]; size_t k = n < sizeof b ? n : sizeof b - 1; memcpy(b, f, k); b[k] = 0; return String(b); };
-  String nm = txt(r.name, sizeof r.name), p1 = txt(r.p1, sizeof r.p1), p2 = txt(r.p2, sizeof r.p2);
-  if (!nm.length()) nm = c->name;
-  String st = "n=" + nm + ";p1=" + p1 + ";p2=" + p2 + ";fw=" + r.fwMajor + "." + r.fwMinor + ";ti=" + TEMP_MINUTES + ";wi=" + WEIGHT_MINUTES;
-  if (r.flags & RF_LOWBATT) st += ";lb=1";
-  if (r.flags & RF_NOCAL) st += ";nc=1";
-  u += "&status=" + urlEncode(st);
-  if (when.length()) u += "&created_at=" + when;
-
-  WiFiClientSecure tls; tls.setInsecure();          // ThingSpeak's certificate changes; the key is write-only anyway
-  HTTPClient http; http.setTimeout(8000);
-  if (!http.begin(tls, u)) return false;
-  int code = http.GET();
-  String body = code > 0 ? http.getString() : "";
-  http.end();
-  body.trim();
-  Serial.printf("ThingSpeak hive %u #%u: HTTP %d, entry %s\n", r.hive, r.seq, code, body.c_str());
-  if (code == 200 && body != "0") return true;      // "0" = refused (too soon, or bad data)
-  if (code == 400 || code == 401) { Serial.println("ThingSpeak refused the Write API Key. Check secrets.h."); return false; }
-  return false;
+  u.hive = r.hive; u.seq = r.seq; u.token = c->writeKey;
+  u.name = txt(r.name, sizeof r.name); if (!u.name.length()) u.name = c->name;
+  u.p1 = txt(r.p1, sizeof r.p1); u.p2 = txt(r.p2, sizeof r.p2);
+  u.fw = String(r.fwMajor) + "." + String(r.fwMinor);
+  u.hasT1 = r.flags & RF_T1;      u.t1 = r.t1 / 100.0f;
+  u.hasT2 = r.flags & RF_T2;      u.t2 = r.t2 / 100.0f;
+  u.hasKg = r.flags & RF_WEIGHT;  u.kg = r.weightG / 1000.0f;
+  u.hasBatt = r.flags & RF_BATT;  u.volts = r.battMv / 1000.0f; u.pct = batteryPct(r.battMv);
+  u.hasRssi = p.rssi != 0;        u.rssi = p.rssi;
+  u.tempMin = TEMP_MINUTES; u.weightMin = WEIGHT_MINUTES;
+  u.lowBatt = r.flags & RF_LOWBATT; u.noCal = r.flags & RF_NOCAL;
+  return backendPost(u);
 }
 
 // ---------- WiFi ----------
@@ -170,7 +155,7 @@ void loop() {
   static uint8_t lastCh = 0;
   if (WiFi.status() == WL_CONNECTED && wifiChannel() != lastCh) { lastCh = wifiChannel(); Serial.printf("On WiFi channel %u\n", lastCh); }
 
-  if (qLen && WiFi.status() == WL_CONNECTED && millis() - lastPost >= TS_GAP_MS) {
+  if (qLen && WiFi.status() == WL_CONNECTED && millis() - lastPost >= BACKEND_GAP_MS) {
     Pending p;
     portENTER_CRITICAL(&qLock); p = q[qHead]; portEXIT_CRITICAL(&qLock);
     lastPost = millis();

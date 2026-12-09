@@ -104,7 +104,7 @@ legend{font-weight:700;padding:0 6px}
 </head>
 <body>
 <header>
-  <div class="brand"><img src="icon-192.png" alt="" width="52" height="52"><div><h1>Swarm Spy</h1><p id="sub">Live from ThingSpeak</p></div></div>
+  <div class="brand"><img src="icon-192.png" alt="" width="52" height="52"><div><h1>Swarm Spy</h1><p id="sub"></p></div></div>
   <div class="row" style="gap:10px">
     <button id="install" class="hide" style="border-color:#fff;color:#fff">Install app</button>
     <button class="main hide" id="connect" style="background:#fff;border-color:#fff;color:var(--hdr)">Connect by Bluetooth</button>
@@ -207,6 +207,7 @@ legend{font-weight:700;padding:0 6px}
       <form id="fAdd" autocomplete="off" style="margin-top:8px">
         <label>Channel ID<input id="aCh" inputmode="numeric" spellcheck="false"></label>
         <label>Read API Key<input id="aKey" spellcheck="false" autocapitalize="characters"></label>
+        <label>Or your own server's URL <em>Instead of ThingSpeak, e.g. a Raspberry Pi. Leave blank for ThingSpeak.</em><input id="aUrl" type="url" spellcheck="false"></label>
         <button class="main">Add hive</button>
       </form>
     </details>
@@ -374,32 +375,62 @@ function span(P){
 const avgFor=ms=>{const d=ms/864e5; return d<=32?0:d<=300?60:240;};
 const isAvg=P=>P.range==='custom'&&avgFor(span(P)[1]-span(P)[0])>0;
 
-// ---- ThingSpeak ----
-const base=()=>`https://api.thingspeak.com/channels/${encodeURIComponent(H().ch)}/feeds.json?api_key=${encodeURIComponent(H().key)}`;
-function rows(j){return (j.feeds||[]).map(e=>{const r={t:new Date(e.created_at)};
-  for(let i=1;i<=6;i++){const v=parseFloat(e['field'+i]); r[i]=isNaN(v)?null:v;} if(e.status) r.s=e.status; return r;});}
-async function get(q){
-  const r=await fetch(base()+'&'+q,{cache:'no-store'});
-  if(!r.ok) throw new Error(r.status===400||r.status===404?'key':'http '+r.status);
-  const j=await r.json(); if(j===-1||!j.channel) throw new Error('key');
-  return rows(j);
+// ---- Where the data comes from ----
+// Everything else in this app only sees rows, oldest first:
+//   {t: Date, 1: probe 1 °C, 2: probe 2 °C, 3: weight kg, 4: battery V, 5: battery %, 6: signal dBm,
+//    s: "n=<hive name>;p1=..;p2=..;fw=..;ti=..;wi=.." (optional)}
+// so moving off ThingSpeak (say to a Raspberry Pi) means adding a source here, nothing else.
+const num6=v=>{const x=parseFloat(v); return isNaN(x)?null:x;};
+async function fetchJson(url,keyErr){
+  const r=await fetch(url,{cache:'no-store'});
+  if(!r.ok) throw new Error(keyErr.includes(r.status)?'key':'http '+r.status);
+  return r.json();
 }
+const SOURCES={
+  thingspeak:{
+    label:'ThingSpeak', pageSize:8000,
+    ready:h=>!!(h.ch&&h.key),
+    async get(h,q){
+      const j=await fetchJson(`https://api.thingspeak.com/channels/${encodeURIComponent(h.ch)}/feeds.json?api_key=${encodeURIComponent(h.key)}&${q}`,[400,401,404]);
+      if(j===-1||!j.channel) throw new Error('key');
+      return (j.feeds||[]).map(e=>{const r={t:new Date(e.created_at)}; for(let i=1;i<=6;i++) r[i]=num6(e['field'+i]); if(e.status) r.s=e.status; return r;});
+    },
+    recent(h){return this.get(h,'days=2&results=8000&status=true');},
+    range(h,a,b,avg){return this.get(h,'start='+encodeURIComponent(utc(a))+'&end='+encodeURIComponent(utc(b))+(avg?'&average='+avg:'')+'&results=8000');}
+  },
+  // Your own server, e.g. a Raspberry Pi receiving the hub's JSON (see firmware/hive_hub/backend_http_json.h).
+  // GET <url>?hive=N&start=<ISO>&end=<ISO>[&average=<minutes>] answering
+  //   [{"time":"2026-12-09T01:00:00Z","t1":34.5,"t2":27.1,"kg":52.3,"volts":3.98,"pct":80,"rssi":-71,"status":"n=..;p1=.."}, ...]
+  json:{
+    label:'your server', pageSize:Infinity,
+    ready:h=>!!h.url,
+    async get(h,a,b,avg){
+      const u=new URL(h.url); u.searchParams.set('hive',h.id); u.searchParams.set('start',new Date(a).toISOString()); u.searchParams.set('end',new Date(b).toISOString());
+      if(avg) u.searchParams.set('average',avg);
+      const j=await fetchJson(u,[401,403,404]);
+      return (Array.isArray(j)?j:[]).map(e=>({t:new Date(e.time),1:num6(e.t1),2:num6(e.t2),3:num6(e.kg),4:num6(e.volts),5:num6(e.pct),6:num6(e.rssi),...(e.status?{s:e.status}:{})})).sort((x,y)=>x.t-y.t);
+    },
+    recent(h){return this.get(h,Date.now()-2*864e5,Date.now());},
+    range(h,a,b,avg){return this.get(h,a,b,avg);}
+  }
+};
+const SRC=(h=H())=>SOURCES[h.src||'thingspeak'];
 function parseStatus(list){
   const out={}, last=[...list].reverse().find(r=>r.s);
   for(const r of list) if(r.s) for(const kv of r.s.split(';')){const i=kv.indexOf('='); if(i>0) out[kv.slice(0,i)]=kv.slice(i+1);}
   if(last){out.lb=/(^|;)lb=1/.test(last.s); out.nc=/(^|;)nc=1/.test(last.s);}
   return out;
 }
-const why=e=>e.message==='key'?'ThingSpeak refused the channel ID or Read API Key. Check Hive settings at the bottom.'
-  :!navigator.onLine?'No internet.':'Could not reach ThingSpeak.';
+const why=e=>e.message==='key'?SRC().label+' refused the channel ID or Read API Key. Check them on the Setup tab.'
+  :!navigator.onLine?'No internet.':'Could not reach '+SRC().label+'.';
 
 // The last 2 days at full detail feed the numbers and the 6/12/24 h plots of all three cards.
 async function load(){
   const g=++gen, h=H();
-  if(!h.ch||!h.key){recent=[];info={};fetchedAt=0; for(const id in PANELS) PANELS[id].hist=[]; render('This hive has no ThingSpeak channel yet. Connect to it on the Setup tab and enter one.'); return;}
+  if(!SRC(h).ready(h)){recent=[];info={};fetchedAt=0; for(const id in PANELS) PANELS[id].hist=[]; render('This hive has no ThingSpeak channel yet. Connect to it on the Setup tab and enter one.'); return;}
   busy=true; render('');
   try{
-    const rec=await get('days=2&results=8000&status=true');
+    const rec=await SRC(h).recent(h);
     if(g!==gen) return;
     recent=rec; info=parseStatus(rec); fetchedAt=Date.now();
     // names travel from the hive node in each reading
@@ -418,10 +449,10 @@ async function load(){
 async function loadPanel(id){
   const P=PANELS[id];
   if(P.range!=='custom'){P.hist=recent.filter(r=>r.t>=span(P)[0]); drawPanel(id); return;}
-  if(!H().ch) return;
+  if(!SRC().ready(H())) return;
   const [a,b]=span(P), av=avgFor(b-a), g=gen;
   P.hist=[]; P.loading=true; drawPanel(id);
-  try{const h=await get('start='+encodeURIComponent(utc(a))+'&end='+encodeURIComponent(utc(b))+(av?'&average='+av:'')+'&results=8000');
+  try{const h=await SRC().range(H(),a,b,av);
     if(g!==gen) return; P.hist=h;}
   catch(e){$(id+'Msg').textContent=why(e);}
   finally{P.loading=false; drawPanel(id);}
@@ -434,14 +465,14 @@ const stat=(v,l)=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`;
 const nowV=(k,v,u)=>`<div><div class="k">${k}</div><div class="v">${v}<small>${u}</small></div></div>`;
 function age(id,fields,everyMin){
   const L=recent.filter(r=>fields.some(f=>r[f]!=null)).pop(), el=$(id+'Age');
-  if(!L){el.className='state fault'; el.textContent=H().ch?(busy?'loading':'No readings yet'):'Not set up'; return;}
+  if(!L){el.className='state fault'; el.textContent=SRC().ready(H())?(busy?'loading':'No readings yet'):'Not set up'; return;}
   const late=Math.max(1800000,2.5*everyMin*60000), old=Date.now()-L.t;
   el.className='state '+(old<late?'ok':old<4*late?'stale':'fault');
   el.textContent=(old<late?'Updated ':'No new reading · ')+ago(old);
 }
 function render(msg){
   const h=H(), day=Date.now()-864e5;
-  $('sub').textContent=h.name+' · Live from ThingSpeak';
+  $('sub').textContent=h.name;
   $('banners').innerHTML='';
   const banner=(t,red)=>{const d=document.createElement('div');d.className='banner'+(red?' red':'');d.textContent=t;$('banners').appendChild(d);};
   if(info.lb) banner('Hive battery low: the node has stopped weighing and reads less often. Charge or swap the 18650 soon.',true);
@@ -486,7 +517,7 @@ function drawPanel(id){
   const S=P.series().map(s=>({...s,p:pts(P.hist,s.f,s.cv)})).filter(s=>s.p.length);
   $(id+'Lg').innerHTML=S.length>1?S.map(s=>`<span><span class="key" style="background:${s.c}"></span>${esc(s.name)}</span>`).join(''):'';
   box.innerHTML='';
-  if(!S.length){box.innerHTML='<div class="empty">'+(busy||P.loading?'Loading…':H().ch?'No readings in this time range.':'Connect to this hive on the Setup tab.')+'</div>';return;}
+  if(!S.length){box.innerHTML='<div class="empty">'+(busy||P.loading?'Loading…':SRC().ready(H())?'No readings in this time range.':'Connect to this hive on the Setup tab.')+'</div>';return;}
   const W=box.clientWidth,Hh=box.clientHeight,ml=44,mr=8,mt=36,mb=26,w=W-ml-mr,h=Hh-mt-mb;
   if(w<50) return;
   const [x0,x1]=span(P), spanMs=x1-x0, all=S.flatMap(s=>s.p.map(p=>p.v));
@@ -544,16 +575,16 @@ function drawPanel(id){
   svg.addEventListener('pointermove',pick); svg.addEventListener('pointerdown',pick); svg.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')hide();});
 }
 
-// ---- CSV of one card's range at full detail (ThingSpeak gives 8000 rows a request, newest first) ----
+// ---- CSV of one card's range at full detail (a source may page: ThingSpeak gives 8000 rows a request) ----
 async function csv(id){
   const P=PANELS[id], btn=$(id+'Csv'), msg=$(id+'Msg'), [a,b]=span(P), S=P.series(); btn.disabled=true;
   try{
-    if(!H().ch) throw new Error('key');
+    if(!SRC().ready(H())) throw new Error('key');
     let end=b, out=[];
     for(let i=0;i<40;i++){
       msg.textContent='Getting readings… '+out.length;
-      const r=await get('start='+encodeURIComponent(utc(a))+'&end='+encodeURIComponent(utc(end))+'&results=8000');
-      out=r.concat(out); if(r.length<8000) break; end=+r[0].t-1000;
+      const r=await SRC().range(H(),a,end,0);
+      out=r.concat(out); if(r.length<SRC().pageSize) break; end=+r[0].t-1000;
     }
     out=out.filter(r=>S.some(s=>r[s.f]!=null));
     if(!out.length){msg.textContent='No readings in this range.';return;}
@@ -566,7 +597,7 @@ async function csv(id){
     A.download=(H().name.replace(/[^\w-]+/g,'_')||'hive')+'_'+P.title.toLowerCase().replace(/\W+/g,'_')+'_'+dstr(new Date(a))+'_to_'+dstr(new Date(b-1))+'.csv';
     document.body.appendChild(A); A.click(); A.remove(); setTimeout(()=>URL.revokeObjectURL(url),5000);
     msg.textContent='Downloaded '+out.length+' readings.';
-  }catch(e){msg.textContent=e.message==='key'?'ThingSpeak refused the channel or key.':'Could not download: '+(navigator.onLine?'ThingSpeak did not answer.':'no internet.');}
+  }catch(e){msg.textContent=e.message==='key'?SRC().label+' refused the channel or key.':'Could not download: '+(navigator.onLine?SRC().label+' did not answer.':'no internet.');}
   finally{btn.disabled=false;}
 }
 
@@ -609,7 +640,7 @@ function fillPhone(){
   $('pList').innerHTML=hives.length?'':'<p class="note">None yet. Press the Setup button on a hive and connect above.</p>';
   for(const h of hives){
     const r=document.createElement('div'); r.className='row'; r.style.justifyContent='space-between';
-    r.innerHTML=`<span><b>${esc(h.name||'Hive '+h.id)}</b> <span class="note">· hive ${h.id}${h.ch?' · channel '+esc(h.ch):' · no channel yet'}</span></span>`;
+    r.innerHTML=`<span><b>${esc(h.name||'Hive '+h.id)}</b> <span class="note">· hive ${h.id}${h.url?' · '+esc(h.url):h.ch?' · channel '+esc(h.ch):' · no channel yet'}</span></span>`;
     const b=document.createElement('button'); b.textContent='Remove'; b.style.minHeight='36px';
     b.onclick=()=>{if(!confirm('Remove '+(h.name||'this hive')+' from this phone? Nothing changes on the hive or ThingSpeak.')) return;
       hives=hives.filter(x=>x!==h); saveHives(); localStorage.removeItem('spyLast'+h.id); if(cur===h.id) cur=hives[0]?hives[0].id:0; fillTabs(); markTabs();};
@@ -618,10 +649,10 @@ function fillPhone(){
 }
 $('pWu').onchange=()=>{units={wu:$('pWu').value}; localStorage.setItem('spyUnits',JSON.stringify(units)); window.spyUnitsChanged&&window.spyUnitsChanged();};
 $('fAdd').onsubmit=e=>{
-  e.preventDefault(); const ch=$('aCh').value.trim(), key=$('aKey').value.trim(); if(!ch||!key) return;
+  e.preventDefault(); const ch=$('aCh').value.trim(), key=$('aKey').value.trim(), url=$('aUrl').value.trim(); if(!url&&(!ch||!key)) return;
   let id=1; while(hives.some(h=>h.id===id)) id++;
-  hives.push({id,name:'Hive '+id,ch,key,p1:'',p2:''}); hives.sort((a,b)=>a.id-b.id); saveHives(); fillTabs();
-  $('aCh').value=$('aKey').value=''; location.hash='#h'+id;   // the hive's own name arrives with its data
+  hives.push(url?{id,name:'Hive '+id,src:'json',url,p1:'',p2:''}:{id,name:'Hive '+id,ch,key,p1:'',p2:''}); hives.sort((a,b)=>a.id-b.id); saveHives(); fillTabs();
+  $('aCh').value=$('aKey').value=$('aUrl').value=''; location.hash='#h'+id;   // the hive's own name arrives with its data
 };
 let rz=0; addEventListener('resize',()=>{clearTimeout(rz); rz=setTimeout(()=>{for(const id in PANELS) drawPanel(id);},150);});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&location.hash!=='#setup'&&Date.now()-fetchedAt>60000) load();});
