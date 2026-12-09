@@ -1,0 +1,23 @@
+{
+  "meta": {
+    "filename": "hive-node.kicad_pro",
+    "version": 1
+  },
+  "board": {},
+  "boards": [],
+  "libraries": {
+    "pinned_footprint_libs": [],
+    "pinned_symbol_libs": []
+  },
+  "schematic": {
+    "legacy_lib_dir": "",
+    "legacy_lib_list": []
+  },
+  "sheets": [
+    [
+      "3fd4144a-ba5a-404c-94f4-cb314271d567",
+      ""
+    ]
+  ],
+  "text_variables": {}
+}

@@ -2,6 +2,10 @@
 
 ## Hive node (XIAO ESP32-C6 on the battery)
 
+![Hive node wiring schematic](hive-node-schematic.png)
+
+Full-size, zoomable version: [hive-node-schematic.svg](hive-node-schematic.svg). The resistors, capacitor and button in it are the same parts as in the table below. There is also a KiCad version in [hardware/kicad](../hardware/kicad/).
+
 ```
                       XIAO ESP32-C6 (top view, USB-C up)
                      ┌───────────[USB]───────────┐
