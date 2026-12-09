@@ -3,7 +3,7 @@
 //
 // Request:  POST BACKEND_URL   Authorization: Bearer <the hive's key from secrets.h>
 //   {"hive":1,"seq":42,"time":"2026-12-09T01:00:00Z","name":"Back fence","p1":"Brood","p2":"Top",
-//    "fw":"1.1","t1":34.52,"t2":27.10,"kg":52.31,"volts":3.98,"pct":80,"rssi":-71,
+//    "fw":"1.1","t1":34.52,"t2":27.10,"kg":52.31,"volts":3.98,"pct":80,"rssi":-71,"outdoor":-18.25,
 //    "temp_min":30,"weight_min":60,"low_batt":false,"no_cal":false}
 //   Values the node didn't measure this time are left out. "time" is missing if the hub's
 //   clock isn't set yet (then use the time it arrived).
@@ -34,6 +34,7 @@ bool backendPost(const Upload &u) {
   if (u.hasKg) j += ",\"kg\":" + String(u.kg, 2);
   if (u.hasBatt) j += ",\"volts\":" + String(u.volts, 2) + ",\"pct\":" + String(u.pct);
   if (u.hasRssi) j += ",\"rssi\":" + String(u.rssi);
+  if (u.hasOut) j += ",\"outdoor\":" + String(u.outdoor, 2);
   j += ",\"temp_min\":" + String(u.tempMin) + ",\"weight_min\":" + String(u.weightMin);
   j += String(",\"low_batt\":") + (u.lowBatt ? "true" : "false") + ",\"no_cal\":" + (u.noCal ? "true" : "false") + "}";
 

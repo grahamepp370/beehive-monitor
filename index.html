@@ -120,6 +120,7 @@ legend{font-weight:700;padding:0 6px}
   <div id="banners" class="wide" style="display:grid;gap:10px"></div>
   <section class="card" id="pt"></section>
   <section class="card" id="pw"></section>
+  <section class="card wide" id="po"></section>
   <section class="card wide" id="pb"></section>
 </main>
 
@@ -298,7 +299,7 @@ $('bSleep').onclick=()=>send('sleep').then(()=>setTimeout(()=>dev?.gatt.connecte
 // ======================= Hives, live from ThingSpeak =======================
 {
 // ThingSpeak fields, as the hub posts them: 1 probe 1 °C · 2 probe 2 °C · 3 weight kg · 4 battery V
-// · 5 battery % · 6 signal dBm. Status: n=<name>;fw=1.1;ti=<temp min>;wi=<weight min>[;lb=1][;nc=1]
+// · 5 battery % · 6 signal dBm · 7 outdoor °C (the hub's probe). Status: n=<name>;fw=1.1;ti=<temp min>;wi=<weight min>[;lb=1][;nc=1]
 const $=id=>document.getElementById(id);
 // Hives this phone knows about. Added by connecting to a node on the Setup tab (or by hand there).
 // Names come from the hive itself, through ThingSpeak, like the coop monitor's sensor names.
@@ -330,6 +331,7 @@ const PANELS={
   pt:{title:'Temperature',series:()=>[{f:1,name:pName(1),c:'var(--s1)',cv:tC},{f:2,name:pName(2),c:'var(--s2)',cv:tC}],
       unit:()=>' '+tU(),d:1,minSpan:2,band:()=>[tC(32),tC(36),'brood range']},
   pw:{title:'Weight',series:()=>[{f:3,name:'Weight',c:'var(--s1)',cv:wK}],unit:()=>' '+wU(),d:1,minSpan:2},
+  po:{title:'Outdoor temperature',series:()=>[{f:7,name:'Outdoor',c:'var(--s2)',cv:tC}],unit:()=>' '+tU(),d:1,minSpan:2},
   pb:{title:'Hive battery',series:()=>[{f:4,name:'Battery',c:'var(--s1)',cv:v=>v}],unit:()=>' V',d:2,minSpan:0.2,band:()=>[3.0,3.4,'low']}
 };
 const HRS={'6h':6,'12h':12,'24h':24};
@@ -377,7 +379,7 @@ const isAvg=P=>P.range==='custom'&&avgFor(span(P)[1]-span(P)[0])>0;
 
 // ---- Where the data comes from ----
 // Everything else in this app only sees rows, oldest first:
-//   {t: Date, 1: probe 1 °C, 2: probe 2 °C, 3: weight kg, 4: battery V, 5: battery %, 6: signal dBm,
+//   {t: Date, 1: probe 1 °C, 2: probe 2 °C, 3: weight kg, 4: battery V, 5: battery %, 6: signal dBm, 7: outdoor °C,
 //    s: "n=<hive name>;p1=..;p2=..;fw=..;ti=..;wi=.." (optional)}
 // so moving off ThingSpeak (say to a Raspberry Pi) means adding a source here, nothing else.
 const num6=v=>{const x=parseFloat(v); return isNaN(x)?null:x;};
@@ -393,14 +395,14 @@ const SOURCES={
     async get(h,q){
       const j=await fetchJson(`https://api.thingspeak.com/channels/${encodeURIComponent(h.ch)}/feeds.json?api_key=${encodeURIComponent(h.key)}&${q}`,[400,401,404]);
       if(j===-1||!j.channel) throw new Error('key');
-      return (j.feeds||[]).map(e=>{const r={t:new Date(e.created_at)}; for(let i=1;i<=6;i++) r[i]=num6(e['field'+i]); if(e.status) r.s=e.status; return r;});
+      return (j.feeds||[]).map(e=>{const r={t:new Date(e.created_at)}; for(let i=1;i<=7;i++) r[i]=num6(e['field'+i]); if(e.status) r.s=e.status; return r;});
     },
     recent(h){return this.get(h,'days=2&results=8000&status=true');},
     range(h,a,b,avg){return this.get(h,'start='+encodeURIComponent(utc(a))+'&end='+encodeURIComponent(utc(b))+(avg?'&average='+avg:'')+'&results=8000');}
   },
   // Your own server, e.g. a Raspberry Pi receiving the hub's JSON (see firmware/hive_hub/backend_http_json.h).
   // GET <url>?hive=N&start=<ISO>&end=<ISO>[&average=<minutes>] answering
-  //   [{"time":"2026-12-09T01:00:00Z","t1":34.5,"t2":27.1,"kg":52.3,"volts":3.98,"pct":80,"rssi":-71,"status":"n=..;p1=.."}, ...]
+  //   [{"time":"2026-12-09T01:00:00Z","t1":34.5,"t2":27.1,"kg":52.3,"volts":3.98,"pct":80,"rssi":-71,"outdoor":-18.2,"status":"n=..;p1=.."}, ...]
   json:{
     label:'your server', pageSize:Infinity,
     ready:h=>!!h.url,
@@ -408,7 +410,7 @@ const SOURCES={
       const u=new URL(h.url); u.searchParams.set('hive',h.id); u.searchParams.set('start',new Date(a).toISOString()); u.searchParams.set('end',new Date(b).toISOString());
       if(avg) u.searchParams.set('average',avg);
       const j=await fetchJson(u,[401,403,404]);
-      return (Array.isArray(j)?j:[]).map(e=>({t:new Date(e.time),1:num6(e.t1),2:num6(e.t2),3:num6(e.kg),4:num6(e.volts),5:num6(e.pct),6:num6(e.rssi),...(e.status?{s:e.status}:{})})).sort((x,y)=>x.t-y.t);
+      return (Array.isArray(j)?j:[]).map(e=>({t:new Date(e.time),1:num6(e.t1),2:num6(e.t2),3:num6(e.kg),4:num6(e.volts),5:num6(e.pct),6:num6(e.rssi),7:num6(e.outdoor),...(e.status?{s:e.status}:{})})).sort((x,y)=>x.t-y.t);
     },
     recent(h){return this.get(h,Date.now()-2*864e5,Date.now());},
     range(h,a,b,avg){return this.get(h,a,b,avg);}
@@ -500,6 +502,11 @@ function render(msg){
   if(worst) banner('Weight fell '+num(wK(-worst.d))+' '+wU()+' between '+when(worst.a)+' and '+when(worst.b)+'. An inspection or harvest? If not, it could be a swarm.');
 
   // Battery: just the latest, no rollups.
+  // Outdoor: the hub's own probe, sent along with each hive reading. Now + 24 h rollups.
+  age('po',[7],+info.ti||60);
+  const o=pts(recent,7,tC), ol=o[o.length-1], od=o.filter(x=>x.t>=day);
+  $('poNow').innerHTML=nowV('Outdoor',ol?num(ol.v):'--',' '+tU());
+  $('poSt').innerHTML=od.length?stat(num(od.reduce((a,b)=>b.v>a.v?b:a).v)+'<small> '+tU()+'</small>','24 h max')+stat(num(od.reduce((a,b)=>b.v<a.v?b:a).v)+'<small> '+tU()+'</small>','24 h min')+stat(num(od.reduce((a,b)=>a+b.v,0)/od.length)+'<small> '+tU()+'</small>','24 h average'):'';
   age('pb',[4],+info.ti||60);
   const b=recent.filter(r=>r[4]!=null).pop();
   $('pbNow').innerHTML=nowV('Battery',b?num(b[4],2):'--',' V')+nowV('Charge',b&&b[5]!=null?Math.round(b[5]):'--','%')+nowV('Signal at hub',b&&b[6]!=null?num(b[6],0):'--',' dBm');

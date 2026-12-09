@@ -27,6 +27,12 @@ static const HiveCfg HIVES[] = {
 // secrets.h are then sent as "Authorization: Bearer <key>". See backend_http_json.h.
 // #define BACKEND_HTTP_JSON
 // #define BACKEND_URL "http://raspberrypi.local:8080/api/readings"
+// Outdoor temperature: a DS18B20 poking out of the bottom of the hub box (cable gland).
+// Data to D4 with a 4.7 kΩ pull-up to 3V3. Its reading is sent with every hive's readings.
+// Set to 0 if no probe is fitted. Needs the OneWire and DallasTemperature libraries.
+#define USE_OUTDOOR_PROBE  1
+#define PIN_OUTDOOR        D4
+
 // XIAO ESP32-C6 antenna: 1 = external antenna on the u.FL socket (the 120 V hub box has one,
 // through an SMA bulkhead), 0 = the small built-in ceramic antenna.
 #define USE_EXTERNAL_ANTENNA 1

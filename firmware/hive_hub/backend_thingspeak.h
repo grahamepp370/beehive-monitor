@@ -1,6 +1,6 @@
 // backend_thingspeak.h: post a reading to ThingSpeak (one channel per hive).
 //   field1 probe 1 °C · field2 probe 2 °C · field3 weight kg · field4 battery V
-//   field5 battery % · field6 signal dBm
+//   field5 battery % · field6 signal dBm · field7 outdoor °C (hub probe; tick field 7 on the channel)
 //   status: n=<hive name>;p1=<probe 1>;p2=<probe 2>;fw=<firmware>;ti=<temp min>;wi=<weight min>[;lb=1][;nc=1]
 #pragma once
 #include <HTTPClient.h>
@@ -23,6 +23,7 @@ bool backendPost(const Upload &u) {
   if (u.hasKg) q += "&field3=" + String(u.kg, 2);
   if (u.hasBatt) { q += "&field4=" + String(u.volts, 2); q += "&field5=" + String(u.pct); }
   if (u.hasRssi) q += "&field6=" + String(u.rssi);
+  if (u.hasOut) q += "&field7=" + String(u.outdoor, 2);
   String st = "n=" + u.name + ";p1=" + u.p1 + ";p2=" + u.p2 + ";fw=" + u.fw + ";ti=" + u.tempMin + ";wi=" + u.weightMin;
   if (u.lowBatt) st += ";lb=1";
   if (u.noCal) st += ";nc=1";

@@ -14,13 +14,18 @@
 //   backend_http_json.h   POST JSON to your own server, e.g. a Raspberry Pi
 // Choose in config.h.
 //
-// Board: your XIAO from the esp32 board package (Espressif) 3.x. No extra libraries.
+// Board: your XIAO from the esp32 board package (Espressif) 3.x.
+// Libraries: OneWire and DallasTemperature (for the outdoor probe; set USE_OUTDOOR_PROBE 0 to skip).
 
 #include <WiFi.h>
 #include <esp_wifi.h>
 #include <esp_now.h>
 #include <time.h>
 #include "config.h"
+#if USE_OUTDOOR_PROBE
+#include <OneWire.h>
+#include <DallasTemperature.h>
+#endif
 #include "hive_protocol.h"
 #if defined(BACKEND_HTTP_JSON)
 #include "backend_http_json.h"
@@ -74,6 +79,25 @@ void onRecv(const esp_now_recv_info_t *info, const uint8_t *data, int len) {   /
   portEXIT_CRITICAL(&qLock);
 }
 
+// ---------- outdoor probe (read once a minute; the latest goes out with each hive reading) ----------
+float outdoorC = NAN;
+uint32_t outdoorAt = 0;
+#if USE_OUTDOOR_PROBE
+OneWire outdoorBus(PIN_OUTDOOR);
+DallasTemperature outdoor(&outdoorBus);
+void outdoorTick() {
+  static uint32_t asked = 0; static bool waiting = false;
+  if (!waiting && (millis() - asked > 60000 || !asked)) { outdoor.requestTemperatures(); asked = millis(); waiting = true; return; }
+  if (waiting && millis() - asked > 800) {                    // 12-bit conversion takes 750 ms
+    waiting = false;
+    float c = outdoor.getTempCByIndex(0);
+    if (c != DEVICE_DISCONNECTED_C && c > -60 && c < 70 && c != 85.0f) { outdoorC = c; outdoorAt = millis(); }
+  }
+}
+#else
+void outdoorTick() {}
+#endif
+
 // ---------- helpers ----------
 bool timeOk() { return time(nullptr) > 1700000000; }
 
@@ -112,6 +136,9 @@ bool postOne(const Pending &p) {
   u.hasKg = r.flags & RF_WEIGHT;  u.kg = r.weightG / 1000.0f;
   u.hasBatt = r.flags & RF_BATT;  u.volts = r.battMv / 1000.0f; u.pct = batteryPct(r.battMv);
   u.hasRssi = p.rssi != 0;        u.rssi = p.rssi;
+  // Outdoor temperature only goes with fresh readings (a saved-up one is from another time).
+  u.hasOut = !isnan(outdoorC) && millis() - outdoorAt < 10UL * 60000 && ageSec < 15 * 60;
+  u.outdoor = outdoorC;
   u.tempMin = TEMP_MINUTES; u.weightMin = WEIGHT_MINUTES;
   u.lowBatt = r.flags & RF_LOWBATT; u.noCal = r.flags & RF_NOCAL;
   return backendPost(u);
@@ -143,6 +170,11 @@ void setup() {
   if (esp_now_init() != ESP_OK) { Serial.println("ESP-NOW failed to start. Restarting."); delay(2000); ESP.restart(); }
   esp_now_register_recv_cb(onRecv);
   configTime(0, 0, "pool.ntp.org", "time.google.com");
+#if USE_OUTDOOR_PROBE
+  outdoor.begin();
+  outdoor.setWaitForConversion(false);
+  Serial.printf("Outdoor probe: %d found on D4\n", outdoor.getDeviceCount());
+#endif
   Serial.printf("\nHive hub. MAC %s. Waiting for WiFi '%s'...\n", WiFi.macAddress().c_str(), WIFI_SSID);
   uint32_t t0 = millis();
   while (WiFi.status() != WL_CONNECTED && millis() - t0 < 20000) delay(200);
@@ -152,6 +184,7 @@ void setup() {
 
 void loop() {
   wifiKeepUp();
+  outdoorTick();
   static uint8_t lastCh = 0;
   if (WiFi.status() == WL_CONNECTED && wifiChannel() != lastCh) { lastCh = wifiChannel(); Serial.printf("On WiFi channel %u\n", lastCh); }
 

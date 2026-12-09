@@ -47,14 +47,15 @@ More detail: [wiring](docs/wiring.md) · [calibrating the scale](docs/calibratio
 ### 1. ThingSpeak channel
 
 1. thingspeak.com > Channels > **New Channel**. Name it after the hive.
-2. Tick **fields 1 to 6** and name them: `Probe 1`, `Probe 2`, `Weight`, `Battery V`, `Battery %`, `Signal`.
+2. Tick **fields 1 to 7** and name them: `Probe 1`, `Probe 2`, `Weight`, `Battery V`, `Battery %`, `Signal`, `Outdoor`.
+   (Already made the channel with 6 fields? Channel Settings > tick Field 7 > Save.)
    (The app doesn't rely on these names; they're for the ThingSpeak site.)
 3. Save. From **API Keys** note the **Channel ID**, the **Write API Key** (goes in the hub only) and a **Read API Key** (goes in the app).
 
 ### 2. Arduino IDE
 
 - Boards Manager: **esp32 by Espressif Systems**, version 3.x.
-- Library Manager: **OneWire** and **DallasTemperature** (for the node). Bluetooth comes with the board package.
+- Library Manager: **OneWire** and **DallasTemperature** (for the node's probes and the hub's outdoor probe). Bluetooth comes with the board package.
 - For the node, set **Tools > Partition Scheme** to "Huge APP (3MB No OTA)" if the upload says the sketch is too big (Bluetooth + WiFi is large).
 - Board: **XIAO_ESP32C6** for the node; your XIAO model for the hub. Leave "USB CDC On Boot" **Enabled**.
 
@@ -88,6 +89,7 @@ One tab per hive (named by the hive, set over Bluetooth), then **Setup**:
   and the 32 to 36 °C brood range shaded.
 - **Weight** (lb, or kg in Hive settings): now, change over the last 24 h, and a warning
   banner for a sudden drop of about 3 lb or more (an inspection, a harvest, or a swarm).
+- **Outdoor temperature**: from a probe on the hub box, with 24 h max / min / average.
 - **Hive battery**: voltage plot, charge and signal strength at the hub.
 - **Setup**: connects to the node over Bluetooth after you press its Setup button: live
   readings; the hive's name, probe names, hive number and ThingSpeak channel; tare, set the
