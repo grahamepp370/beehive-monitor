@@ -47,6 +47,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
 .state.ok{background:var(--ok);color:#fff}.state.stale{background:var(--warn);color:#2a1d0c}.state.fault{background:#555;color:#fff}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
 .stat{border-top:3px solid var(--line);padding-top:6px}
+#ptSt{display:block}.pgrp+.pgrp{margin-top:14px}.pgh{font-weight:700;font-size:15px;margin-bottom:6px}.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.g3 .stat b{font-size:20px}
 .stat b{display:block;font-size:24px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .stat span{font-size:13px;color:var(--mute)}
 .msg{margin-top:12px;font-size:14px;color:var(--mute);min-height:1.5em}
@@ -508,7 +510,7 @@ function render(msg){
     $('ptNow').insertAdjacentHTML('beforeend',nowV(`<span class="key" style="background:${s.c}"></span>${esc(s.name)}`,l?num(l.v):'--',' '+tU()));
     let mx='--',mn='--',av='--';
     if(d.length){mx=num(d.reduce((a,b)=>b.v>a.v?b:a).v); mn=num(d.reduce((a,b)=>b.v<a.v?b:a).v); av=num(d.reduce((a,b)=>a+b.v,0)/d.length);}
-    $('ptSt').insertAdjacentHTML('beforeend',stat(mx+'<small> '+tU()+'</small>',esc(s.name)+' 24 h max')+stat(mn+'<small> '+tU()+'</small>',esc(s.name)+' 24 h min')+stat(av+'<small> '+tU()+'</small>',esc(s.name)+' 24 h average'));
+    $('ptSt').insertAdjacentHTML('beforeend',`<div class="pgrp"><div class="pgh"><span class="key" style="background:${s.c}"></span>${esc(s.name)}</div><div class="g3">`+stat(mx+'<small> '+tU()+'</small>','24 h max')+stat(mn+'<small> '+tU()+'</small>','24 h min')+stat(av+'<small> '+tU()+'</small>','24 h average')+'</div></div>');
   }
 
   // Weight: now and the change over the last 24 hours.
