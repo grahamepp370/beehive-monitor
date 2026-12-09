@@ -111,6 +111,32 @@ Give each node its own hive number (Setup > This hive > Hive number, or `HIVE_NU
 `config.h`), add a line to `HIVES` in the hub's `config.h` and its Write key to `secrets.h`.
 Each hive gets its own tab in the app.
 
+## Hives for everyone (share the link)
+
+The file `hives.json` in this repo lists the hives that **every phone** sees when it opens
+https://grahamepp370.github.io/beehive-monitor/. Nobody has to set anything up on their phone.
+
+To fill it in once your ThingSpeak channel exists:
+
+1. On ThingSpeak, open the hive's channel. Note the **Channel ID** (on the channel page) and
+   the **Read API Key** (the *API Keys* tab). Use the READ key only, never the Write key.
+2. On GitHub, open `hives.json` in this repo and click the **pencil** icon (Edit this file).
+3. Put the numbers between the quotes:
+   ```json
+   { "id": 1, "name": "Hive 1", "channel": "1234567", "readKey": "ABCDEF1234567890" }
+   ```
+4. Click **Commit changes** (green button), then **Commit changes** again.
+   Phones pick it up in a minute or two (or after a refresh).
+
+For more hives, copy the `{ ... }` block, put a comma between blocks, and change `id`
+to match the hive number set on that hive's node. If you later run your own server
+(e.g. a Raspberry Pi), use `"url": "https://your-pi/hive1.json"` instead of channel and key.
+
+Hives added on a phone (by Bluetooth or "Add a hive without Bluetooth") still work and
+stay on that phone only. Removing a shared hive on a phone just hides it on that phone.
+Note: because the repo is public, the Read key in `hives.json` lets anyone read the data
+(read only; nobody can change it).
+
 ## Moving off ThingSpeak later (e.g. to a Raspberry Pi)
 
 ThingSpeak is only used in two small, swappable places, so nothing else has to change:

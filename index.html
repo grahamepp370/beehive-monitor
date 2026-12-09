@@ -304,6 +304,26 @@ const $=id=>document.getElementById(id);
 // Hives this phone knows about. Added by connecting to a node on the Setup tab (or by hand there).
 // Names come from the hive itself, through ThingSpeak, like the coop monitor's sensor names.
 let hives=JSON.parse(localStorage.getItem('spyHives')||'[]');
+// hives.json in the repo lists the hives everyone sees (like the coop app's built-in channel).
+// Those merge with any this phone added itself; a phone can hide one, which sticks.
+let hidden=JSON.parse(localStorage.getItem('spyHidden')||'[]');
+async function loadShared(){
+  try{
+    const j=await (await fetch('hives.json',{cache:'no-cache'})).json();
+    let changed=false;
+    for(const e of (j.hives||[])){
+      const id=+e.id, ch=String(e.channel||'').trim(), key=String(e.readKey||'').trim(), url=String(e.url||'').trim();
+      if(!(id>=1)||hidden.includes(id)||!(url||(ch&&key))) continue;     // empty placeholders are skipped
+      let h=hives.find(x=>x.id===id);
+      if(!h){h={id,name:e.name||'Hive '+id,p1:'',p2:''}; hives.push(h); changed=true;}
+      const src=url?{src:'json',url}:{src:'thingspeak',ch,key};
+      if(h.src!==src.src||h.ch!==src.ch||h.key!==src.key||h.url!==src.url){Object.assign(h,{ch:undefined,key:undefined,url:undefined},src); localStorage.removeItem('spyLast'+id); changed=true;}
+      h.shared=true;
+    }
+    if(changed){hives.sort((a,b)=>a.id-b.id); saveHives(); return true;}
+  }catch(_){}   // offline or no file: use what this phone already knows
+  return false;
+}
 let units={wu:'lb',...JSON.parse(localStorage.getItem('spyUnits')||'{}')};   // temperatures are always °C
 window.spyUnits=()=>units;
 let cur=+(localStorage.getItem('spyHive')||(hives[0]&&hives[0].id)||0);
@@ -647,10 +667,10 @@ function fillPhone(){
   $('pList').innerHTML=hives.length?'':'<p class="note">None yet. Press the Setup button on a hive and connect above.</p>';
   for(const h of hives){
     const r=document.createElement('div'); r.className='row'; r.style.justifyContent='space-between';
-    r.innerHTML=`<span><b>${esc(h.name||'Hive '+h.id)}</b> <span class="note">· hive ${h.id}${h.url?' · '+esc(h.url):h.ch?' · channel '+esc(h.ch):' · no channel yet'}</span></span>`;
+    r.innerHTML=`<span><b>${esc(h.name||'Hive '+h.id)}</b> <span class="note">· hive ${h.id}${h.shared?' · for everyone':''}${h.url?' · '+esc(h.url):h.ch?' · channel '+esc(h.ch):' · no channel yet'}</span></span>`;
     const b=document.createElement('button'); b.textContent='Remove'; b.style.minHeight='36px';
     b.onclick=()=>{if(!confirm('Remove '+(h.name||'this hive')+' from this phone? Nothing changes on the hive or ThingSpeak.')) return;
-      hives=hives.filter(x=>x!==h); saveHives(); localStorage.removeItem('spyLast'+h.id); if(cur===h.id) cur=hives[0]?hives[0].id:0; fillTabs(); markTabs();};
+      hives=hives.filter(x=>x!==h); if(h.shared){hidden.push(h.id); localStorage.setItem('spyHidden',JSON.stringify(hidden));} saveHives(); localStorage.removeItem('spyLast'+h.id); if(cur===h.id) cur=hives[0]?hives[0].id:0; fillTabs(); markTabs();};
     r.appendChild(b); $('pList').appendChild(r);
   }
 }
@@ -665,7 +685,15 @@ let rz=0; addEventListener('resize',()=>{clearTimeout(rz); rz=setTimeout(()=>{fo
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&location.hash!=='#setup'&&Date.now()-fetchedAt>60000) load();});
 setInterval(()=>{if(!document.hidden&&location.hash!=='#setup') load();},300000);
 fillTabs();
+const firstHash=location.hash;
 if(!/^#(h\d+|setup)$/.test(location.hash)) location.replace(hives.length?'#h'+cur:'#setup'); else route();
+// Then pick up the shared hive list; a phone opening the link for the first time goes straight to the hives.
+loadShared().then(changed=>{
+  if(!changed) return;
+  if(!hives.some(h=>h.id===cur)) cur=hives[0].id;
+  fillTabs();
+  if(location.hash==='#setup'&&firstHash!=='#setup') location.replace('#h'+cur); else route();
+});
 }
 </script>
 <script>

@@ -1,0 +1,6 @@
+{
+  "_help": "The hives every phone sees when it opens the app. Fill in each hive's ThingSpeak Channel ID and Read API Key (READ key only, never the Write key). Add a block per hive, separated by commas. See README: 'Hives for everyone'.",
+  "hives": [
+    { "id": 1, "name": "Hive 1", "channel": "", "readKey": "" }
+  ]
+}
