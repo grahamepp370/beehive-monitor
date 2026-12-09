@@ -78,14 +78,14 @@ These notes assume **4-wire** load cells (the bar or "S" type, each a full bridg
 
 Full-size version: [hub-schematic.svg](hub-schematic.svg).
 
-The hub is a XIAO ESP32-C6 in a weatherproof plastic junction box with a 3-prong pigtail plug: a CUI 120 VAC to 12 VDC supply, a fuse, a DROK buck converter set to 3.30 V, and an external 2.4 GHz antenna through a u.FL to SMA bulkhead. The firmware selects the external antenna (`USE_EXTERNAL_ANTENNA 1` in `hive_hub/config.h`; set it to 0 if you run the hub without one).
+The hub is a XIAO ESP32-C6 in a weatherproof plastic junction box with a 3-prong pigtail plug: a CUI 120 VAC to 12 VDC supply with a fuse on the 120 V side, a DROK buck converter set to 3.30 V, and an external 2.4 GHz antenna through a u.FL to SMA bulkhead. The firmware selects the external antenna (`USE_EXTERNAL_ANTENNA 1` in `hive_hub/config.h`; set it to 0 if you run the hub without one).
 
 | From | To | Notes |
 |---|---|---|
-| Plug L (hot, black) | **F1** → CUI **AC L** | F1 must be rated **250 VAC** (5×20 mm, 0.5 A slow-blow, in a holder). Automotive blade fuses are only rated 32 V. |
+| Plug L (hot, black) | **F1** → CUI **AC L** | F1 must be rated **250 VAC** (5×20 mm, 0.5 A slow-blow, in a holder). Automotive blade fuses are only rated 32 V and are not safe on 120 V. |
 | Plug N (neutral, white) | CUI **AC N** | |
 | Plug G (ground, green) | CUI **FG / ⏚** | |
-| CUI **+V** (12 V) | **F2** (1 A blade fuse) → DROK **IN+** | A blade fuse is fine here, on the 12 V side. |
+| CUI **+V** (12 V) | DROK **IN+** | |
 | CUI **−V** | DROK **IN−** | |
 | DROK **OUT+** (3.30 V) | XIAO **3V3** | **Set 3.30 V with a meter before connecting the XIAO.** Above 3.6 V damages it. Optional 100 µF capacitor across 3V3 and GND at the XIAO. |
 | DROK **OUT−** | XIAO **GND** | |
