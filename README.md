@@ -75,19 +75,23 @@ More detail: [wiring](docs/wiring.md) · [calibrating the scale](docs/calibratio
 
 ### 5. App
 
-Open https://grahamepp370.github.io/beehive-monitor/ on your phone, open **Hive settings** at
-the bottom, and enter the Channel ID and Read API Key. Name the hive and the probes while
-you're there. On Android, **Install app** puts it on the home screen; on iPhone use
+Open https://grahamepp370.github.io/beehive-monitor/ on your phone and go to **Setup**. Press the
+Setup button on the hive's box, tap **Connect by Bluetooth**, and fill in **This hive**: its name,
+the probe names, and the ThingSpeak Channel ID and Read API Key. These are saved on the hive
+node itself, so every phone that connects gets the same names, and the hive appears on your tabs.
+(No Bluetooth, e.g. Safari on an iPhone? *Setup > This phone > Add a hive without Bluetooth*
+takes the channel ID and Read key by hand; the names still arrive with the data.) On Android, **Install app** puts it on the home screen; on iPhone use
 Share > Add to Home Screen.
 
-One tab per hive (tap **+ Hive** to add one; rename it in Hive settings), then **Setup**:
+One tab per hive (named by the hive, set over Bluetooth), then **Setup**:
 - **Temperature**: both probes on one plot, with 24 h max / min / average for each underneath
   and the 32 to 36 °C brood range shaded.
 - **Weight** (lb, or kg in Hive settings): now, change over the last 24 h, and a warning
   banner for a sudden drop of about 3 lb or more (an inspection, a harvest, or a swarm).
 - **Hive battery**: voltage plot, charge and signal strength at the hub.
 - **Setup**: connects to the node over Bluetooth after you press its Setup button: live
-  readings, tare, set the current weight, first-time calibration.
+  readings; the hive's name, probe names, hive number and ThingSpeak channel; tare, set the
+  current weight, first-time calibration; and this phone's lb/kg choice and hive list.
 
 Every plot has 6 h / 12 h / 24 h / custom dates, a touch crosshair, and **Download CSV**.
 
@@ -101,9 +105,9 @@ See [battery.md](docs/battery.md) for a comparison of rates and battery life in 
 ## More hives
 
 Each hive gets its own node and its own ThingSpeak channel; one hub serves them all.
-Set `HIVE_NUMBER` in that node's `config.h`, add a line to `HIVES` in the hub's `config.h` and
-its Write key to `secrets.h`. In the app, change the channel under Settings (one hive at a time
-for now).
+Give each node its own hive number (Setup > This hive > Hive number, or `HIVE_NUMBER` in its
+`config.h`), add a line to `HIVES` in the hub's `config.h` and its Write key to `secrets.h`.
+Each hive gets its own tab in the app.
 
 ## Troubleshooting
 

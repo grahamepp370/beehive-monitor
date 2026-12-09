@@ -94,7 +94,7 @@ details form{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-top
 .now .v small{font-size:.4em;font-weight:600;color:var(--mute)}
 .now .k{font-size:13px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.05em}
 .wide{grid-column:1/-1}
-#hs{grid-template-columns:minmax(0,1fr)}
+#fCfg,#fAdd{grid-template-columns:minmax(0,1fr)}
 .tabs a.add{opacity:.6;font-weight:600}
 fieldset{border:1px solid var(--line);border-radius:12px;padding:12px 14px 14px;margin:0;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
 legend{font-weight:700;padding:0 6px}
@@ -112,7 +112,6 @@ legend{font-weight:700;padding:0 6px}
 </header>
 <nav class="tabs" aria-label="Hives">
   <span id="hiveTabs" style="display:contents"></span>
-  <a href="#add" class="add" aria-label="Add a hive">+ Hive</a>
   <a href="#setup" id="tabSetup">Setup</a>
 </nav>
 
@@ -122,26 +121,6 @@ legend{font-weight:700;padding:0 6px}
   <section class="card" id="pt"></section>
   <section class="card" id="pw"></section>
   <section class="card wide" id="pb"></section>
-  <section class="card wide">
-    <details id="hsBox">
-      <summary style="font-size:16px">Hive settings: name, ThingSpeak channel, probe names, units</summary>
-      <form id="hs" autocomplete="off" style="margin-top:12px">
-        <fieldset><legend>This hive</legend>
-          <label>Hive name <em>Shown on the tab, e.g. "Back fence" or "Hive 2".</em><input id="hsName" maxlength="24"></label>
-          <label>Probe 1 name<input id="hsP1" maxlength="24" placeholder="Probe 1"></label>
-          <label>Probe 2 name<input id="hsP2" maxlength="24" placeholder="Probe 2"></label>
-        </fieldset>
-        <fieldset><legend>ThingSpeak channel for this hive</legend>
-          <label>Channel ID<input id="hsCh" inputmode="numeric" spellcheck="false"></label>
-          <label>Read API Key <em>Read key only. Never the Write key.</em><input id="hsKey" spellcheck="false" autocapitalize="characters"></label>
-        </fieldset>
-        <fieldset><legend>Units (all hives)</legend>
-          <label>Weight in <em>Temperatures are always °C.</em><select id="hsWu"><option value="lb">lb</option><option value="kg">kg</option></select></label>
-        </fieldset>
-        <div class="row"><button class="main">Save</button><button type="button" id="hsDel">Remove this hive</button><span class="msg" id="hsMsg" style="margin:0"></span></div>
-      </form>
-    </details>
-  </section>
 </main>
 
 <!-- ===== Setup: the hive node over Bluetooth ===== -->
@@ -174,6 +153,24 @@ legend{font-weight:700;padding:0 6px}
   </section>
 
   <section class="card">
+    <h2>This hive</h2>
+    <p class="note">Saved on the hive node itself, so every phone sees the same names. Connecting also adds the hive to your tabs.</p>
+    <form id="fCfg" autocomplete="off" style="margin-top:12px">
+      <fieldset><legend>Names</legend>
+        <label>Hive name <em>Shown on the tab, e.g. "Back fence". Up to 23 characters.</em><input id="cName" maxlength="23" disabled></label>
+        <label>Probe 1 name<input id="cP1" maxlength="15" placeholder="Probe 1" disabled></label>
+        <label>Probe 2 name<input id="cP2" maxlength="15" placeholder="Probe 2" disabled></label>
+        <label>Hive number <em>1 to 8. Each hive needs its own, listed in the hub's config.h.</em><input id="cNo" type="number" min="1" max="8" step="1" disabled></label>
+      </fieldset>
+      <fieldset><legend>ThingSpeak channel for this hive</legend>
+        <label>Channel ID<input id="cCh" inputmode="numeric" spellcheck="false" disabled></label>
+        <label>Read API Key <em>Read key only. Never the Write key (that one lives in the hub).</em><input id="cKey" spellcheck="false" autocapitalize="characters" disabled></label>
+      </fieldset>
+      <div class="row"><button class="main" id="cSave" disabled>Save to hive</button><span class="msg" id="cMsg" style="margin:0"></span></div>
+    </form>
+  </section>
+
+  <section class="card">
     <h2>Scale</h2>
     <form id="fTare" class="row" autocomplete="off">
       <p class="note" style="flex:1 1 100%">Zero the scale with the platform empty (just the top board, nothing on it).</p>
@@ -197,15 +194,32 @@ legend{font-weight:700;padding:0 6px}
       </form>
     </details>
   </section>
+
+  <section class="card">
+    <h2>This phone</h2>
+    <form id="fPhone" autocomplete="off">
+      <label>Weight in <em>Temperatures are always °C.</em><select id="pWu"><option value="lb">lb</option><option value="kg">kg</option></select></label>
+    </form>
+    <h2 style="margin-top:18px;font-size:16px">Hives on this phone</h2>
+    <div id="pList" style="display:grid;gap:8px"></div>
+    <details style="margin-top:14px">
+      <summary>Add a hive without Bluetooth (e.g. on an iPhone)</summary>
+      <form id="fAdd" autocomplete="off" style="margin-top:8px">
+        <label>Channel ID<input id="aCh" inputmode="numeric" spellcheck="false"></label>
+        <label>Read API Key<input id="aKey" spellcheck="false" autocapitalize="characters"></label>
+        <button class="main">Add hive</button>
+      </form>
+    </details>
+  </section>
 </main>
 <footer class="copy">&copy; 2026 Graham Epp</footer>
 
 <script>
 // ======================= Bluetooth setup (Setup tab) =======================
 {
-const SVC='68697665-0000-4b5a-9e1a-73776172796d', CMD='68697665-0001-4b5a-9e1a-73776172796d', STA='68697665-0002-4b5a-9e1a-73776172796d';
+const SVC='68697665-0000-4b5a-9e1a-73776172796d', CMD='68697665-0001-4b5a-9e1a-73776172796d', STA='68697665-0002-4b5a-9e1a-73776172796d', CFG='68697665-0003-4b5a-9e1a-73776172796d';
 const $=id=>document.getElementById(id), enc=new TextEncoder(), dec=new TextDecoder();
-let dev=null, cmdC=null, staC=null, chain=Promise.resolve(), poll=0;
+let dev=null, cmdC=null, staC=null, cfgC=null, cfg=null, chain=Promise.resolve(), poll=0;
 if(!navigator.bluetooth) $('nobt').classList.remove('hide');
 // GATT operations must not overlap, so everything goes through one chain.
 const q=fn=>(chain=chain.then(fn,fn));
@@ -215,7 +229,7 @@ const fT=c=>c==null?'--':c.toFixed(1)+' °C';
 const unitLabels=()=>{for(const e of document.querySelectorAll('.wuL')) e.textContent=U().wu;};
 window.spyUnitsChanged=unitLabels;
 const say=t=>{$('bMsg').textContent=t;};
-const btns=['bSend','bSleep','bTare','bSetB','bCalB'];
+const btns=['bSend','bSleep','bTare','bSetB','bCalB','cName','cP1','cP2','cNo','cCh','cKey','cSave'];
 
 function setConnected(on){
   for(const b of btns) $(b).disabled=!on;
@@ -229,11 +243,30 @@ function show(s){
   const lb=U().wu==='lb'; $('bWu').textContent=lb?' lb':' kg';
   $('bW').firstChild.nodeValue=s.kg==null?(s.cal?'--':'not calibrated'):(lb?s.kg*2.20462:s.kg).toFixed(1);
   $('bT1').textContent=fT(s.t1); $('bT2').textContent=fT(s.t2);
+  $('bT1').nextElementSibling.textContent=cfg?.p1||'Probe 1'; $('bT2').nextElementSibling.textContent=cfg?.p2||'Probe 2';
   $('bV').textContent=s.mv?(s.mv/1000).toFixed(2)+' V':'--';
   $('bHub').textContent=s.hub?'WiFi channel '+s.ch:'not found yet';
   if(s.m) say(s.m);
   $('bLeft').textContent='The node stays awake for '+Math.floor(s.left/60)+':'+String(s.left%60).padStart(2,'0')+' more, then goes back to its normal readings.';
 }
+// The hive's names and ThingSpeak channel live on the node. Reading them also puts the hive on this phone's tabs.
+async function readCfg(){
+  cfg=JSON.parse(dec.decode(await q(()=>cfgC.readValue())));
+  $('cName').value=cfg.name; $('cP1').value=cfg.p1; $('cP2').value=cfg.p2; $('cNo').value=cfg.no; $('cCh').value=cfg.ch; $('cKey').value=cfg.key;
+  window.spyAddHive&&window.spyAddHive(cfg);
+  $('cMsg').textContent=cfg.ch&&cfg.key?'':'Enter this hive\'s ThingSpeak channel ID and Read API Key, then Save.';
+}
+$('fCfg').onsubmit=async e=>{
+  e.preventDefault(); if(!cfg) return;
+  const clean=v=>v.replace(/["\\;=]/g,'').trim(), lines=[];
+  const f={name:clean($('cName').value),p1:clean($('cP1').value),p2:clean($('cP2').value),ch:clean($('cCh').value),key:clean($('cKey').value)};
+  for(const k in f) if(f[k]!==cfg[k]) lines.push(k+'='+f[k]);
+  const no=parseInt($('cNo').value,10); if(no>=1&&no<=8&&no!==cfg.no) lines.push('hive='+no);
+  if(!lines.length){$('cMsg').textContent='Nothing changed.';return;}
+  $('cMsg').textContent='Saving…';
+  try{for(const l of lines) await send(l); await new Promise(r=>setTimeout(r,lines.length*700+500)); await readCfg(); $('cMsg').textContent='Saved to the hive.';}
+  catch(err){$('cMsg').textContent='Save failed: '+err.message;}
+};
 async function readStatus(){try{const v=await q(()=>staC.readValue()); show(JSON.parse(dec.decode(v)));}catch(_){}}
 
 $('connect').onclick=async()=>{
@@ -243,8 +276,9 @@ $('connect').onclick=async()=>{
     dev.addEventListener('gattserverdisconnected',()=>setConnected(false));
     say('Connecting…');
     const s=await (await dev.gatt.connect()).getPrimaryService(SVC);
-    cmdC=await s.getCharacteristic(CMD); staC=await s.getCharacteristic(STA);
+    cmdC=await s.getCharacteristic(CMD); staC=await s.getCharacteristic(STA); cfgC=await s.getCharacteristic(CFG);
     setConnected(true); say('Connected to '+dev.name+'.');
+    await readCfg();
     await readStatus(); poll=setInterval(readStatus,1000);   // the node shares live readings once a second
   }catch(e){ if(e.name!=='NotFoundError') say('Could not connect: '+e.message+'. Press the Setup button on the box, then try again.'); }
 };
@@ -265,11 +299,13 @@ $('bSleep').onclick=()=>send('sleep').then(()=>setTimeout(()=>dev?.gatt.connecte
 // ThingSpeak fields, as the hub posts them: 1 probe 1 °C · 2 probe 2 °C · 3 weight kg · 4 battery V
 // · 5 battery % · 6 signal dBm. Status: n=<name>;fw=1.1;ti=<temp min>;wi=<weight min>[;lb=1][;nc=1]
 const $=id=>document.getElementById(id);
-let hives=JSON.parse(localStorage.getItem('spyHives')||'null')||[{id:1,name:'Hive 1',ch:'',key:'',p1:'',p2:''}];
+// Hives this phone knows about. Added by connecting to a node on the Setup tab (or by hand there).
+// Names come from the hive itself, through ThingSpeak, like the coop monitor's sensor names.
+let hives=JSON.parse(localStorage.getItem('spyHives')||'[]');
 let units={wu:'lb',...JSON.parse(localStorage.getItem('spyUnits')||'{}')};   // temperatures are always °C
 window.spyUnits=()=>units;
-let cur=+(localStorage.getItem('spyHive')||hives[0].id);
-const H=()=>hives.find(h=>h.id===cur)||hives[0];
+let cur=+(localStorage.getItem('spyHive')||(hives[0]&&hives[0].id)||0);
+const H=()=>hives.find(h=>h.id===cur)||hives[0]||{id:0,name:'',ch:'',key:'',p1:'',p2:''};
 const saveHives=()=>localStorage.setItem('spyHives',JSON.stringify(hives));
 let recent=[], info={}, gen=0, fetchedAt=0, busy=false;
 
@@ -360,12 +396,15 @@ const why=e=>e.message==='key'?'ThingSpeak refused the channel ID or Read API Ke
 // The last 2 days at full detail feed the numbers and the 6/12/24 h plots of all three cards.
 async function load(){
   const g=++gen, h=H();
-  if(!h.ch||!h.key){recent=[];info={};fetchedAt=0; for(const id in PANELS) PANELS[id].hist=[]; render('Enter this hive\'s ThingSpeak channel ID and Read API Key in Hive settings below.'); $('hsBox').open=true; return;}
+  if(!h.ch||!h.key){recent=[];info={};fetchedAt=0; for(const id in PANELS) PANELS[id].hist=[]; render('This hive has no ThingSpeak channel yet. Connect to it on the Setup tab and enter one.'); return;}
   busy=true; render('');
   try{
     const rec=await get('days=2&results=8000&status=true');
     if(g!==gen) return;
     recent=rec; info=parseStatus(rec); fetchedAt=Date.now();
+    // names travel from the hive node in each reading
+    const nm={name:info.n||h.name,p1:info.p1||h.p1,p2:info.p2||h.p2};
+    if(nm.name!==h.name||nm.p1!==h.p1||nm.p2!==h.p2){Object.assign(h,nm); saveHives(); fillTabs(); markTabs();}
     try{localStorage.setItem('spyLast'+h.id,JSON.stringify({recent,info,at:fetchedAt}));}catch(_){}
     busy=false; render('');
     for(const id in PANELS) if(PANELS[id].range==='custom') loadPanel(id);
@@ -447,7 +486,7 @@ function drawPanel(id){
   const S=P.series().map(s=>({...s,p:pts(P.hist,s.f,s.cv)})).filter(s=>s.p.length);
   $(id+'Lg').innerHTML=S.length>1?S.map(s=>`<span><span class="key" style="background:${s.c}"></span>${esc(s.name)}</span>`).join(''):'';
   box.innerHTML='';
-  if(!S.length){box.innerHTML='<div class="empty">'+(busy||P.loading?'Loading…':H().ch?'No readings in this time range.':'Set up this hive in Hive settings below.')+'</div>';return;}
+  if(!S.length){box.innerHTML='<div class="empty">'+(busy||P.loading?'Loading…':H().ch?'No readings in this time range.':'Connect to this hive on the Setup tab.')+'</div>';return;}
   const W=box.clientWidth,Hh=box.clientHeight,ml=44,mr=8,mt=36,mb=26,w=W-ml-mr,h=Hh-mt-mb;
   if(w<50) return;
   const [x0,x1]=span(P), spanMs=x1-x0, all=S.flatMap(s=>s.p.map(p=>p.v));
@@ -531,50 +570,64 @@ async function csv(id){
   finally{btn.disabled=false;}
 }
 
-// ---- tabs: one per hive (named by you), + Hive, Setup ----
+// ---- tabs: one per hive (named by the hive itself), then Setup ----
 function fillTabs(){
   $('hiveTabs').innerHTML='';
   for(const h of hives){const a=document.createElement('a'); a.href='#h'+h.id; a.dataset.h=h.id; a.textContent=h.name||'Hive '+h.id; $('hiveTabs').appendChild(a);}
+  fillPhone();
 }
-function fillSettings(){
-  const h=H(); $('hsName').value=h.name; $('hsP1').value=h.p1; $('hsP2').value=h.p2; $('hsCh').value=h.ch; $('hsKey').value=h.key;
-  $('hsWu').value=units.wu; $('hsDel').classList.toggle('hide',hives.length<2); $('hsMsg').textContent='';
-}
-function route(){
-  if(location.hash==='#add'){
-    const id=Math.max(...hives.map(h=>h.id))+1; hives.push({id,name:'Hive '+id,ch:'',key:'',p1:'',p2:''}); saveHives(); fillTabs();
-    location.replace('#h'+id); return;
-  }
-  const setup=location.hash==='#setup', m=/^#h(\d+)$/.exec(location.hash);
-  if(m&&hives.some(h=>h.id===+m[1])&&+m[1]!==cur){cur=+m[1]; localStorage.setItem('spyHive',cur); recent=[]; info={};}
+function markTabs(){
+  const setup=location.hash==='#setup';
   for(const a of $('hiveTabs').children){const on=!setup&&+a.dataset.h===cur; on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'); if(on)a.scrollIntoView({inline:'nearest',block:'nearest'});}
   setup?$('tabSetup').setAttribute('aria-current','page'):$('tabSetup').removeAttribute('aria-current');
+}
+function route(){
+  let setup=location.hash==='#setup'; const m=/^#h(\d+)$/.exec(location.hash);
+  if(!setup&&!hives.length){location.replace('#setup'); return;}
+  if(m&&hives.some(h=>h.id===+m[1])&&+m[1]!==cur){cur=+m[1]; localStorage.setItem('spyHive',cur); recent=[]; info={};}
+  markTabs();
   $('hiveView').classList.toggle('hide',setup); $('setupView').classList.toggle('hide',!setup);
   $('connect').classList.toggle('hide',!setup);
-  if(setup){$('sub').textContent='Hive node setup over Bluetooth'; return;}
-  fillSettings(); load();
+  if(setup){$('sub').textContent=hives.length?'Hive setup over Bluetooth':'Start here: connect to your first hive'; return;}
+  load();
 }
 addEventListener('hashchange',route);
 
-$('hs').onsubmit=e=>{
-  e.preventDefault(); const h=H();
-  const ch=$('hsCh').value.trim(), key=$('hsKey').value.trim(), moved=ch!==h.ch||key!==h.key;
-  Object.assign(h,{name:$('hsName').value.trim()||'Hive '+h.id,p1:$('hsP1').value.trim(),p2:$('hsP2').value.trim(),ch,key});
-  units={wu:$('hsWu').value}; localStorage.setItem('spyUnits',JSON.stringify(units)); window.spyUnitsChanged&&window.spyUnitsChanged();
-  saveHives(); fillTabs(); route();
+// Called by the Bluetooth code with the node's settings: add the hive, or update it.
+window.spyAddHive=c=>{
+  let h=hives.find(x=>x.id===c.no);
+  if(!h){h={id:c.no}; hives.push(h); hives.sort((a,b)=>a.id-b.id);}
+  const moved=h.ch!==c.ch||h.key!==c.key;
+  Object.assign(h,{name:c.name||'Hive '+c.no,p1:c.p1,p2:c.p2,ch:c.ch,key:c.key});
   if(moved) localStorage.removeItem('spyLast'+h.id);
-  $('hsMsg').textContent='Saved.';
+  if(!hives.some(x=>x.id===cur)) cur=h.id;
+  saveHives(); fillTabs(); markTabs();
 };
-$('hsDel').onclick=()=>{
-  if(hives.length<2) return;
-  const h=H(); if(!confirm('Remove '+h.name+' from this app? (Nothing is deleted on ThingSpeak.)')) return;
-  hives=hives.filter(x=>x!==h); saveHives(); localStorage.removeItem('spyLast'+h.id); cur=hives[0].id; fillTabs(); location.hash='#h'+cur;
+// ---- Setup tab: this phone's own settings ----
+function fillPhone(){
+  $('pWu').value=units.wu;
+  $('pList').innerHTML=hives.length?'':'<p class="note">None yet. Press the Setup button on a hive and connect above.</p>';
+  for(const h of hives){
+    const r=document.createElement('div'); r.className='row'; r.style.justifyContent='space-between';
+    r.innerHTML=`<span><b>${esc(h.name||'Hive '+h.id)}</b> <span class="note">· hive ${h.id}${h.ch?' · channel '+esc(h.ch):' · no channel yet'}</span></span>`;
+    const b=document.createElement('button'); b.textContent='Remove'; b.style.minHeight='36px';
+    b.onclick=()=>{if(!confirm('Remove '+(h.name||'this hive')+' from this phone? Nothing changes on the hive or ThingSpeak.')) return;
+      hives=hives.filter(x=>x!==h); saveHives(); localStorage.removeItem('spyLast'+h.id); if(cur===h.id) cur=hives[0]?hives[0].id:0; fillTabs(); markTabs();};
+    r.appendChild(b); $('pList').appendChild(r);
+  }
+}
+$('pWu').onchange=()=>{units={wu:$('pWu').value}; localStorage.setItem('spyUnits',JSON.stringify(units)); window.spyUnitsChanged&&window.spyUnitsChanged();};
+$('fAdd').onsubmit=e=>{
+  e.preventDefault(); const ch=$('aCh').value.trim(), key=$('aKey').value.trim(); if(!ch||!key) return;
+  let id=1; while(hives.some(h=>h.id===id)) id++;
+  hives.push({id,name:'Hive '+id,ch,key,p1:'',p2:''}); hives.sort((a,b)=>a.id-b.id); saveHives(); fillTabs();
+  $('aCh').value=$('aKey').value=''; location.hash='#h'+id;   // the hive's own name arrives with its data
 };
 let rz=0; addEventListener('resize',()=>{clearTimeout(rz); rz=setTimeout(()=>{for(const id in PANELS) drawPanel(id);},150);});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&location.hash!=='#setup'&&Date.now()-fetchedAt>60000) load();});
 setInterval(()=>{if(!document.hidden&&location.hash!=='#setup') load();},300000);
 fillTabs();
-if(!/^#(h\d+|setup)$/.test(location.hash)) location.replace('#h'+cur); else route();
+if(!/^#(h\d+|setup)$/.test(location.hash)) location.replace(hives.length?'#h'+cur:'#setup'); else route();
 }
 </script>
 <script>

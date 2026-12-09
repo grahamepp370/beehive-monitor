@@ -52,6 +52,9 @@ RTC_DATA_ATTR Saved    stLog[BACKLOG_MAX];
 
 // ---------- scale calibration, kept in flash ----------
 Preferences prefs;
+// Set from the app over Bluetooth, kept in flash. hiveNo starts as HIVE_NUMBER in config.h.
+uint8_t hiveNo = HIVE_NUMBER;
+String hiveName, probe1Name, probe2Name, tsChannel, tsReadKey;
 int32_t calOffset = 0;      // raw HX711 value with the empty platform
 float   calPerKg  = 0;      // raw counts per kg (0 = not calibrated)
 
@@ -165,7 +168,7 @@ void onRecv(const esp_now_recv_info_t *info, const uint8_t *data, int len) {   /
   const uint8_t *mac = info->src_addr;
   if (len != sizeof(HiveAck)) return;
   HiveAck a; memcpy(&a, data, sizeof a);
-  if (a.magic != HIVE_MAGIC || a.proto != HIVE_PROTO || a.type != MSG_ACK || a.netId != NET_ID || a.hive != HIVE_NUMBER) return;
+  if (a.magic != HIVE_MAGIC || a.proto != HIVE_PROTO || a.type != MSG_ACK || a.netId != NET_ID || a.hive != hiveNo) return;
   ackMsg = a; memcpy(ackMac, mac, 6); ackSeq = a.seq; ackGot = true;
 }
 
@@ -244,6 +247,10 @@ int sendBacklog(bool fullScan) {
   radioStart();
   while (stCount) {
     HiveReading r = stLog[0].r;
+    strlcpy(r.name, hiveName.c_str(), sizeof r.name);       // names go with every reading,
+    strlcpy(r.p1, probe1Name.c_str(), sizeof r.p1);         // so a rename shows up on the next one
+    strlcpy(r.p2, probe2Name.c_str(), sizeof r.p2);
+    r.hive = hiveNo;
     uint32_t now = nowSec();
     r.ageSec = now > stLog[0].stamp ? now - stLog[0].stamp : 0;
     if (!(sent ? sendOnce(r, 3, false) : reachHub(r, fullScan))) break;
@@ -264,7 +271,7 @@ void keep(const HiveReading &r) {
 // =====================================================================================
 HiveReading measure(bool withWeight) {
   HiveReading r = {};
-  r.magic = HIVE_MAGIC; r.proto = HIVE_PROTO; r.type = MSG_READING; r.hive = HIVE_NUMBER;
+  r.magic = HIVE_MAGIC; r.proto = HIVE_PROTO; r.type = MSG_READING; r.hive = hiveNo;
   r.netId = NET_ID; r.seq = ++stSeq; r.fwMajor = FW_MAJOR; r.fwMinor = FW_MINOR;
 
   if (probes) ds.requestTemperatures();          // converts while we do the rest
@@ -306,6 +313,19 @@ void loadCal() {
   prefs.begin("hive", true);
   calOffset = prefs.getInt("off", 0);
   calPerKg  = prefs.getFloat("perkg", 0);
+  hiveNo     = prefs.getUChar("no", HIVE_NUMBER);
+  hiveName   = prefs.getString("name", "Hive " + String(hiveNo));
+  probe1Name = prefs.getString("p1", "Probe 1");
+  probe2Name = prefs.getString("p2", "Probe 2");
+  tsChannel  = prefs.getString("ch", "");
+  tsReadKey  = prefs.getString("key", "");
+  prefs.end();
+}
+void saveNames() {
+  prefs.begin("hive", false);
+  prefs.putUChar("no", hiveNo);
+  prefs.putString("name", hiveName); prefs.putString("p1", probe1Name); prefs.putString("p2", probe2Name);
+  prefs.putString("ch", tsChannel);  prefs.putString("key", tsReadKey);
   prefs.end();
 }
 void saveCal() {
@@ -339,7 +359,7 @@ void help() {
   Serial.println(F("  exit        leave the menu and start normal sleeping"));
 }
 void status() {
-  Serial.printf("Firmware %d.%d, hive %d, net id 0x%08lX\n", FW_MAJOR, FW_MINOR, HIVE_NUMBER, (unsigned long)NET_ID);
+  Serial.printf("Firmware %d.%d, hive %d, net id 0x%08lX\n", FW_MAJOR, FW_MINOR, hiveNo, (unsigned long)NET_ID);
   Serial.printf("This node's MAC: %s\n", WiFi.macAddress().c_str());
   Serial.printf("Scale: %s (offset %ld, %.2f counts per kg)\n", calPerKg ? "calibrated" : "NOT calibrated", (long)calOffset, calPerKg);
   if (stHubKnown) Serial.printf("Hub %02X:%02X:%02X:%02X:%02X:%02X on channel %u\n", stHub[0],stHub[1],stHub[2],stHub[3],stHub[4],stHub[5], stChannel);
@@ -413,10 +433,12 @@ void menu() {
 #define BLE_SVC "68697665-0000-4b5a-9e1a-73776172796d"
 #define BLE_CMD "68697665-0001-4b5a-9e1a-73776172796d"
 #define BLE_STA "68697665-0002-4b5a-9e1a-73776172796d"
-BLECharacteristic *bleSta = nullptr;
+#define BLE_CFG "68697665-0003-4b5a-9e1a-73776172796d"
+BLECharacteristic *bleSta = nullptr, *bleCfg = nullptr;
 volatile bool bleConnected = false;
-volatile bool bleHasCmd = false;
-String bleCmd, bleMsg = "Ready.";
+String bleMsg = "Ready.";
+QueueHandle_t bleQ = nullptr;                  // commands from the app, handled in order
+struct BleLine { char s[200]; };
 uint32_t bleActive = 0;      // millis() of the last connect or command
 
 class SrvCb : public BLEServerCallbacks {
@@ -426,14 +448,30 @@ class SrvCb : public BLEServerCallbacks {
 class CmdCb : public BLECharacteristicCallbacks {
   void onWrite(BLECharacteristic *c) override {
     String v = String(c->getValue().c_str()); v.trim();
-    if (v.length() && !bleHasCmd) { bleCmd = v; bleHasCmd = true; }
+    if (!v.length() || !bleQ) return;
+    BleLine l; strlcpy(l.s, v.c_str(), sizeof l.s);
+    xQueueSend(bleQ, &l, 0);
   }
 };
 
 const float LB_PER_KG = 2.20462f;
 
+// Names and the ThingSpeak channel, for the app's Setup tab. Quotes and backslashes are
+// stripped when they're set, so this is always valid JSON.
+void publishCfg() {
+  String j = "{\"no\":" + String(hiveNo) + ",\"name\":\"" + hiveName + "\",\"p1\":\"" + probe1Name + "\",\"p2\":\"" + probe2Name +
+             "\",\"ch\":\"" + tsChannel + "\",\"key\":\"" + tsReadKey + "\"}";
+  bleCfg->setValue((uint8_t *)j.c_str(), j.length());
+}
+String cleanText(String v, unsigned maxLen) {
+  String o;
+  for (unsigned i = 0; i < v.length() && o.length() < maxLen; i++) { char c = v[i]; if (c >= 32 && c < 127 && c != '"' && c != '\\' && c != ';' && c != '=') o += c; }
+  o.trim(); return o;
+}
+
 void bleSetup() {
-  char name[24]; snprintf(name, sizeof name, "SwarmSpy Hive %d", HIVE_NUMBER);
+  char name[24]; snprintf(name, sizeof name, "SwarmSpy Hive %d", hiveNo);
+  if (!bleQ) bleQ = xQueueCreate(16, sizeof(BleLine));
   BLEDevice::init(name);
   BLEServer *srv = BLEDevice::createServer();
   srv->setCallbacks(new SrvCb());
@@ -441,6 +479,8 @@ void bleSetup() {
   BLECharacteristic *cmd = svc->createCharacteristic(BLE_CMD, BLECharacteristic::PROPERTY_WRITE);
   cmd->setCallbacks(new CmdCb());
   bleSta = svc->createCharacteristic(BLE_STA, BLECharacteristic::PROPERTY_READ);   // the app polls it
+  bleCfg = svc->createCharacteristic(BLE_CFG, BLECharacteristic::PROPERTY_READ);
+  publishCfg();
   svc->start();
   BLEAdvertising *adv = BLEDevice::getAdvertising();
   adv->addServiceUUID(BLE_SVC);
@@ -464,8 +504,11 @@ void bleSetup() {
       ds.requestTemperatures(); lastTemp = millis();
     }
 
-    if (bleHasCmd) {
-      String c = bleCmd; bleHasCmd = false; bleActive = millis();
+    String c;
+    BleLine l;
+    if (xQueueReceive(bleQ, &l, 0) == pdTRUE) c = l.s;
+    if (c.length()) {
+      bleActive = millis();
       int eq = c.indexOf('='); String k = eq > 0 ? c.substring(0, eq) : c; float v = eq > 0 ? c.substring(eq + 1).toFloat() : 0;
       int32_t a;
       if (k == "tare") {
@@ -489,6 +532,17 @@ void bleSetup() {
         int n = sendBacklog(true); radioStop();
         bleMsg = n ? String("Sent to the hub on WiFi channel " + String(stChannel) + ".") : String("The hub didn't answer. Is it plugged in and on WiFi?");
         hxWake(); delay(HX_SETTLE_MS);
+      } else if (k == "name" || k == "p1" || k == "p2" || k == "ch" || k == "key" || k == "hive") {
+        String val = eq > 0 ? c.substring(eq + 1) : "";
+        if (k == "name") hiveName = cleanText(val, 23);
+        else if (k == "p1") probe1Name = cleanText(val, 15);
+        else if (k == "p2") probe2Name = cleanText(val, 15);
+        else if (k == "ch") tsChannel = cleanText(val, 12);
+        else if (k == "key") tsReadKey = cleanText(val, 20);
+        else if (v >= 1 && v <= 8) hiveNo = (uint8_t)v;
+        if (!hiveName.length()) hiveName = "Hive " + String(hiveNo);
+        saveNames(); publishCfg();
+        bleMsg = "Saved. Names reach the charts with the next reading.";
       } else if (k == "sleep") { bleMsg = "Going to sleep."; break; }
       else bleMsg = "Unknown command.";
       Serial.println(bleMsg);
@@ -500,7 +554,7 @@ void bleSetup() {
     String m = bleMsg; m.replace("\"", "'");
     snprintf(js, sizeof js,
       "{\"n\":%d,\"fw\":\"%d.%d\",\"t1\":%s,\"t2\":%s,\"kg\":%s,\"raw\":%ld,\"cal\":%d,\"mv\":%u,\"ch\":%u,\"hub\":%d,\"left\":%lu,\"m\":\"%s\"}",
-      HIVE_NUMBER, FW_MAJOR, FW_MINOR,
+      hiveNo, FW_MAJOR, FW_MINOR,
       isnan(c1) ? "null" : String(c1, 2).c_str(), isnan(c2) ? "null" : String(c2, 2).c_str(),
       (rawOk && calPerKg) ? String(kg, 3).c_str() : "null", (long)raw, calPerKg ? 1 : 0, mv, stChannel, stHubKnown ? 1 : 0,
       (unsigned long)left, m.c_str());
