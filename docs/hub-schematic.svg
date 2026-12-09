@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1040" viewBox="0 0 1600 1040" font-family="Helvetica, Arial, sans-serif">
-<rect width="1600" height="1040" fill="#fcfbf7"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1170" viewBox="0 0 1600 1170" font-family="Helvetica, Arial, sans-serif">
+<rect width="1600" height="1170" fill="#fcfbf7"/>
 <text x="40" y="52" font-size="30" text-anchor="start" font-weight="bold" fill="#263238">Swarm Spy hub: wiring schematic</text>
-<text x="40" y="80" font-size="15" text-anchor="start" font-weight="normal" fill="#546e7a">120 VAC plug-in hub: CUI 12 V supply → DROK buck to 5 V → XIAO ESP32-C6 5V pin with external antenna</text>
+<text x="40" y="80" font-size="15" text-anchor="start" font-weight="normal" fill="#546e7a">120 VAC plug-in hub: CUI 12 V supply → DROK buck to 5 V → XIAO ESP32-C6 5V pin with external antenna, plus an outdoor DS18B20 probe</text>
 <rect x="250" y="120" width="1110" height="560" rx="14" fill="none" stroke="#78909c" stroke-width="2.5" stroke-dasharray="4 4"/>
 <text x="290" y="145" font-size="15" text-anchor="start" font-weight="bold" fill="#546e7a">Weatherproof plastic junction box</text>
 <rect x="270" y="170" width="420" height="490" rx="10" fill="#fdecea" stroke="#e57373" stroke-width="1.5" stroke-dasharray="4 4"/>
@@ -68,13 +68,13 @@
 <polyline points="1086,441 1114,441" fill="none" stroke="#37474f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
 <text x="1100" y="505" font-size="12" text-anchor="middle" font-weight="bold" fill="#263238">C1 100 µF</text>
 <text x="1100" y="520" font-size="11" text-anchor="middle" font-weight="normal" fill="#546e7a">(optional)</text>
-<rect x="1150" y="300" width="170" height="240" rx="12" fill="#e8f1fb" stroke="#1565c0" stroke-width="3"/>
+<rect x="1150" y="300" width="170" height="290" rx="12" fill="#e8f1fb" stroke="#1565c0" stroke-width="3"/>
 <text x="1235.0" y="362" font-size="16" text-anchor="middle" font-weight="bold" fill="#1565c0">XIAO ESP32-C6</text>
 <text x="1160" y="405" font-size="13" text-anchor="start" font-weight="bold" fill="#263238">5V</text>
 <text x="1160" y="475" font-size="13" text-anchor="start" font-weight="bold" fill="#263238">GND</text>
 <text x="1235.0" y="500" font-size="11" text-anchor="middle" font-weight="normal" fill="#d32f2f">USB-C: unplug the</text>
 <text x="1235.0" y="514" font-size="11" text-anchor="middle" font-weight="normal" fill="#d32f2f">mains before using it</text>
-<text x="1235.0" y="530" font-size="11" text-anchor="middle" font-weight="normal" fill="#546e7a">3V3 pin: leave empty</text>
+<text x="1235.0" y="530" font-size="11" text-anchor="middle" font-weight="normal" fill="#546e7a">3V3 pin: only the probe</text>
 <polyline points="1295,325 1295,250 1345,250" fill="none" stroke="#795548" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
 <circle cx="1295" cy="325" r="6" fill="#ffd54f" stroke="#795548" stroke-width="2"/>
 <text x="1283" y="330" font-size="12" text-anchor="end" font-weight="bold" fill="#5d4037">u.FL</text>
@@ -88,20 +88,42 @@
 <text x="1475" y="150" font-size="13" text-anchor="start" font-weight="bold" fill="#263238">2.4 GHz antenna</text>
 <text x="1475" y="167" font-size="12" text-anchor="start" font-weight="normal" fill="#546e7a">(WiFi, 2 to 5 dBi)</text>
 <text x="1475" y="184" font-size="12" text-anchor="start" font-weight="normal" fill="#546e7a">point it straight up</text>
-<rect x="40" y="710" width="1520" height="300" rx="8" fill="#ffffff" stroke="#b0bec5" stroke-width="1.5"/>
-<text x="58" y="740" font-size="17" text-anchor="start" font-weight="bold" fill="#263238">Before you power it up</text>
-<text x="58" y="770" font-size="14" text-anchor="start" font-weight="bold" fill="#d32f2f">1.</text>
-<text x="84" y="770" font-size="14" text-anchor="start" font-weight="normal" fill="#d32f2f">F1: 3 A fast-blow 5×20 mm 250 VAC fuse in the waterproof holder on the box wall, on the hot wire. Keep the cap screwed tight. No blade fuses on 120 V.</text>
-<text x="58" y="804" font-size="14" text-anchor="start" font-weight="bold" fill="#d32f2f">2.</text>
-<text x="84" y="804" font-size="14" text-anchor="start" font-weight="normal" fill="#d32f2f">Set the DROK to 5.0 V with a multimeter BEFORE you connect the XIAO (keep it between 4.8 and 5.2 V). Dab nail polish on the pot so it can&#39;t drift.</text>
-<text x="58" y="838" font-size="14" text-anchor="start" font-weight="bold" fill="#263238">3.</text>
-<text x="84" y="838" font-size="14" text-anchor="start" font-weight="normal" fill="#263238">The XIAO&#39;s own regulator makes the 3.3 V from the 5V pin. Leave the 3V3 pin empty.</text>
-<text x="58" y="872" font-size="14" text-anchor="start" font-weight="bold" fill="#263238">4.</text>
-<text x="84" y="872" font-size="14" text-anchor="start" font-weight="normal" fill="#263238">Never plug USB-C into the XIAO while the box is plugged into the wall: USB and the 5V pin are joined, so the two supplies would fight. Unplug the mains to flash it.</text>
-<text x="58" y="906" font-size="14" text-anchor="start" font-weight="bold" fill="#263238">5.</text>
-<text x="84" y="906" font-size="14" text-anchor="start" font-weight="normal" fill="#263238">Green ground wire goes to the CUI&#39;s FG (⏚) terminal. Use a plastic box: no metal to ground, and the WiFi works through it.</text>
-<text x="58" y="940" font-size="14" text-anchor="start" font-weight="bold" fill="#263238">6.</text>
-<text x="84" y="940" font-size="14" text-anchor="start" font-weight="normal" fill="#263238">Outdoors: plug into a GFCI outlet, use a cord grip, and hang the box with the cord coming out the bottom, with a drip loop.</text>
-<text x="58" y="974" font-size="14" text-anchor="start" font-weight="bold" fill="#263238">7.</text>
-<text x="84" y="974" font-size="14" text-anchor="start" font-weight="normal" fill="#263238">Check the CUI&#39;s cold rating: many are only rated to −20 or −30 °C. The hub firmware switches to the external antenna (USE_EXTERNAL_ANTENNA 1 in hub config.h).</text>
+<text x="1190" y="580" font-size="13" text-anchor="middle" font-weight="bold" fill="#263238">3V3</text>
+<text x="1235" y="580" font-size="13" text-anchor="middle" font-weight="bold" fill="#263238">D4</text>
+<text x="1280" y="580" font-size="13" text-anchor="middle" font-weight="bold" fill="#263238">GND</text>
+<polyline points="1190,590 1190,690" fill="none" stroke="#d32f2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="1235,590 1235,690" fill="none" stroke="#f9a825" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="1280,590 1280,690" fill="none" stroke="#212121" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="1190,625 1200,625" fill="none" stroke="#d32f2f" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="1200" y="618" width="24" height="14" rx="2" fill="#fff" stroke="#37474f" stroke-width="2"/>
+<polyline points="1224,625 1235,625" fill="none" stroke="#f9a825" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1190" cy="625" r="4" fill="#d32f2f"/>
+<circle cx="1235" cy="625" r="4" fill="#f9a825"/>
+<text x="1212" y="611" font-size="11" text-anchor="middle" font-weight="bold" fill="#263238">R 4.7 kΩ</text>
+<rect x="1170" y="674" width="130" height="14" rx="4" fill="#cfd8dc" stroke="#455a64" stroke-width="2"/>
+<text x="1306" y="704" font-size="11" text-anchor="start" font-weight="normal" fill="#546e7a">cable gland</text>
+<polyline points="1190,690 1225,720" fill="none" stroke="#d32f2f" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="1235,690 1235,720" fill="none" stroke="#f9a825" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="1280,690 1245,720" fill="none" stroke="#212121" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="1226" y="720" width="18" height="80" rx="6" fill="#b0bec5" stroke="#455a64" stroke-width="2"/>
+<text x="1260" y="738" font-size="13" text-anchor="start" font-weight="bold" fill="#263238">DS18B20 outdoor probe</text>
+<text x="1260" y="755" font-size="12" text-anchor="start" font-weight="normal" fill="#546e7a">red 3V3 · yellow data D4 · black GND</text>
+<text x="1260" y="772" font-size="12" text-anchor="start" font-weight="normal" fill="#546e7a">pointing down, out of direct sun</text>
+<text x="1260" y="789" font-size="12" text-anchor="start" font-weight="normal" fill="#546e7a">(sun on the box reads warm)</text>
+<rect x="40" y="840" width="1520" height="300" rx="8" fill="#ffffff" stroke="#b0bec5" stroke-width="1.5"/>
+<text x="58" y="870" font-size="17" text-anchor="start" font-weight="bold" fill="#263238">Before you power it up</text>
+<text x="58" y="900" font-size="14" text-anchor="start" font-weight="bold" fill="#d32f2f">1.</text>
+<text x="84" y="900" font-size="14" text-anchor="start" font-weight="normal" fill="#d32f2f">F1: 3 A fast-blow 5×20 mm 250 VAC fuse in the waterproof holder on the box wall, on the hot wire. Keep the cap screwed tight. No blade fuses on 120 V.</text>
+<text x="58" y="934" font-size="14" text-anchor="start" font-weight="bold" fill="#d32f2f">2.</text>
+<text x="84" y="934" font-size="14" text-anchor="start" font-weight="normal" fill="#d32f2f">Set the DROK to 5.0 V with a multimeter BEFORE you connect the XIAO (keep it between 4.8 and 5.2 V). Dab nail polish on the pot so it can&#39;t drift.</text>
+<text x="58" y="968" font-size="14" text-anchor="start" font-weight="bold" fill="#263238">3.</text>
+<text x="84" y="968" font-size="14" text-anchor="start" font-weight="normal" fill="#263238">The XIAO&#39;s own regulator makes the 3.3 V from the 5V pin. Its 3V3 pin only powers the outdoor probe: never feed power into it.</text>
+<text x="58" y="1002" font-size="14" text-anchor="start" font-weight="bold" fill="#263238">4.</text>
+<text x="84" y="1002" font-size="14" text-anchor="start" font-weight="normal" fill="#263238">Never plug USB-C into the XIAO while the box is plugged into the wall: USB and the 5V pin are joined, so the two supplies would fight. Unplug the mains to flash it.</text>
+<text x="58" y="1036" font-size="14" text-anchor="start" font-weight="bold" fill="#263238">5.</text>
+<text x="84" y="1036" font-size="14" text-anchor="start" font-weight="normal" fill="#263238">Green ground wire goes to the CUI&#39;s FG (⏚) terminal. Use a plastic box: no metal to ground, and the WiFi works through it.</text>
+<text x="58" y="1070" font-size="14" text-anchor="start" font-weight="bold" fill="#263238">6.</text>
+<text x="84" y="1070" font-size="14" text-anchor="start" font-weight="normal" fill="#263238">Outdoors: plug into a GFCI outlet, use a cord grip, and hang the box with the cord coming out the bottom, with a drip loop.</text>
+<text x="58" y="1104" font-size="14" text-anchor="start" font-weight="bold" fill="#263238">7.</text>
+<text x="84" y="1104" font-size="14" text-anchor="start" font-weight="normal" fill="#263238">Check the CUI&#39;s cold rating: many are only rated to −20 or −30 °C. The hub firmware switches to the external antenna (USE_EXTERNAL_ANTENNA 1 in hub config.h).</text>
 </svg>

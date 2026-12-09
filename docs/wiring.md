@@ -78,7 +78,7 @@ These notes assume **4-wire** load cells (the bar or "S" type, each a full bridg
 
 Full-size version: [hub-schematic.svg](hub-schematic.svg).
 
-The hub is a XIAO ESP32-C6 in a weatherproof plastic junction box with a 3-prong pigtail plug: a CUI 120 VAC to 12 VDC supply with a fuse in the box wall on the 120 V side, a DROK buck converter set to 3.30 V, and an external 2.4 GHz antenna through a u.FL to SMA bulkhead. The firmware selects the external antenna (`USE_EXTERNAL_ANTENNA 1` in `hive_hub/config.h`; set it to 0 if you run the hub without one).
+The hub is a XIAO ESP32-C6 in a weatherproof plastic junction box with a 3-prong pigtail plug: a CUI 120 VAC to 12 VDC supply with a fuse in the box wall on the 120 V side, a DROK buck converter set to 5.0 V into the XIAO's 5V pin, an external 2.4 GHz antenna through a u.FL to SMA bulkhead, and a DS18B20 probe poking out of the bottom of the box through a small cable gland for the outdoor temperature. The firmware selects the external antenna (`USE_EXTERNAL_ANTENNA 1` in `hive_hub/config.h`; set it to 0 if you run the hub without one).
 
 | From | To | Notes |
 |---|---|---|
@@ -87,11 +87,15 @@ The hub is a XIAO ESP32-C6 in a weatherproof plastic junction box with a 3-prong
 | Plug G (ground, green) | CUI **FG / ⏚** | |
 | CUI **+V** (12 V) | DROK **IN+** | |
 | CUI **−V** | DROK **IN−** | |
-| DROK **OUT+** (3.30 V) | XIAO **3V3** | **Set 3.30 V with a meter before connecting the XIAO.** Above 3.6 V damages it. Optional 100 µF capacitor across 3V3 and GND at the XIAO. |
+| DROK **OUT+** (5.0 V) | XIAO **5V** | **Set 5.0 V (4.8 to 5.2 V) with a meter before connecting the XIAO**, and dab nail polish on the pot. Optional 100 µF capacitor across 5V and GND at the XIAO. |
 | DROK **OUT−** | XIAO **GND** | |
 | XIAO u.FL socket | SMA bulkhead → antenna | Short u.FL to SMA pigtail. |
+| Outdoor DS18B20 red | XIAO **3V3** | The 3V3 pin only powers the probe. Never feed power into it. |
+| Outdoor DS18B20 black | XIAO **GND** | |
+| Outdoor DS18B20 yellow (data) | XIAO **D4** | Plus a **4.7 kΩ** resistor from D4 to 3V3, inside the box. |
 
-- **Safer option:** set the DROK to **5.0 V** and wire OUT+ to the XIAO **5V** pin instead. The XIAO's own regulator makes the 3.3 V, so a bumped pot can't damage it.
+- **Outdoor probe:** bring it out through a small cable gland in the bottom of the box, pointing down, where the sun doesn't hit it (sun on the box or probe reads several degrees warm). Its reading goes out with every hive's readings, as field 7 of each hive's ThingSpeak channel. Set `USE_OUTDOOR_PROBE 0` in the hub's `config.h` if you don't fit one.
+
 - **Don't plug USB-C into the XIAO while the box is plugged into the wall.** Unplug the mains to flash it.
 - Plug it into a **GFCI** outlet, use a cord grip, keep the 120 V wiring apart from the low-voltage side, and hang the box with the cord coming out the bottom with a drip loop.
 - Check the CUI's lowest rated temperature: many are only rated to −20 or −30 °C.
