@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hive Monitor</title>
+<title>Swarm Spy</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#5a3500">
-<link rel="icon" href="icon-192.png">
+<link rel="icon" href="favicon-64.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
-/* Same build as the Farm Monitor app: plain, sturdy, readable on a phone at the bee yard.
+/* Swarm Spy. Same build as the Farm Monitor app: plain, sturdy, readable on a phone at the bee yard.
    COLOUR: honey and dark brown with black. Probe 1 is amber, probe 2 is blue (checked for
    colour-blind separation in light and dark). Red stays reserved for warnings.
    LAYOUT: one column on phones, two columns from 900px. System fonts so it works offline. */
@@ -27,6 +27,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-app
 header{background:linear-gradient(135deg,var(--hdr),#8a5200 70%,var(--hdr));color:#fff;border-bottom:3px solid #000;padding:18px max(5vw,16px);display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
 header h1{margin:0;font-size:clamp(24px,4vw,34px);line-height:1.05;letter-spacing:.01em}
 header p{margin:2px 0 0;opacity:.85;font-size:14px}
+.brand{display:flex;gap:12px;align-items:center}.brand img{border-radius:12px;box-shadow:0 0 0 2px #000}
 main{max-width:1180px;margin:0 auto;padding:20px max(4vw,14px) 48px;display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
 @media(min-width:900px){main{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
@@ -89,7 +90,7 @@ details form{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-top
 </head>
 <body>
 <header>
-  <div><h1>Hive Monitor</h1><p id="sub">Live from ThingSpeak</p></div>
+  <div class="brand"><img src="icon-192.png" alt="" width="52" height="52"><div><h1>Swarm Spy</h1><p id="sub">Live from ThingSpeak</p></div></div>
   <button id="install" class="hide" style="border-color:#fff;color:#fff">Install app</button>
 </header>
 <nav class="tabs" aria-label="Views">

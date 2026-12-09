@@ -1,4 +1,4 @@
-# Hive Monitor
+# Swarm Spy
 
 Temperature and weight of a beehive, on your phone. Inspired by the coop temperature monitor:
 ThingSpeak in the middle and an installable web app on GitHub Pages.
@@ -6,7 +6,7 @@ ThingSpeak in the middle and an installable web app on GitHub Pages.
 ```
  at the hive                                 in the house                      anywhere
 ┌───────────────────────────┐   ESP-NOW   ┌───────────────────────┐  WiFi   ┌────────────┐   ┌──────────────┐
-│ XIAO ESP32-C6 + 18650     │ ──────────▶ │ XIAO ESP32 (hub)      │ ──────▶ │ ThingSpeak │ ◀─│ Hive Monitor │
+│ XIAO ESP32-C6 + 18650     │ ──────────▶ │ XIAO ESP32 (hub)      │ ──────▶ │ ThingSpeak │ ◀─│  Swarm Spy   │
 │ 2 × DS18B20 in the hive   │ ◀────────── │ on a USB charger      │         │  channel   │   │ app (Pages)  │
 │ 4 × 100 kg cells → HX711  │  "got it"   └───────────────────────┘         └────────────┘   └──────────────┘
 │ deep sleep between reads  │

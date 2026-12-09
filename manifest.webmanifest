@@ -1,6 +1,6 @@
 {
-  "name": "Hive Monitor",
-  "short_name": "Hive Monitor",
+  "name": "Swarm Spy",
+  "short_name": "Swarm Spy",
   "description": "Temperature and weight of your beehive, live from ThingSpeak.",
   "id": "./",
   "start_url": "./",
