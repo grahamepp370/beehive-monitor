@@ -96,6 +96,9 @@ details form{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-top
 .now .v{font-size:clamp(36px,9vw,56px);font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums;white-space:nowrap}
 .now .v small{font-size:.4em;font-weight:600;color:var(--mute)}
 .now .k{font-size:13px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.05em}
+#ptNow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 16px;container-type:inline-size}
+#ptNow .v{font-size:clamp(26px,13cqi,96px);line-height:1;overflow:hidden}
+#ptNow .v small{font-size:.38em}
 .wide{grid-column:1/-1}
 #fCfg,#fAdd{grid-template-columns:minmax(0,1fr)}
 .tabs a.add{opacity:.6;font-weight:600}
@@ -487,6 +490,15 @@ async function loadPanel(id){
 const pts=(list,f,cv)=>list.filter(r=>r[f]!=null).map(r=>({t:r.t,v:cv(r[f])}));
 function near(p,t,tol){let best=null,d=Infinity; for(const x of p){const k=Math.abs(x.t-t); if(k<d){d=k;best=x;}} return d<=tol?best:null;}
 const stat=(v,l)=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`;
+// Current probe temperatures: as big as fits (up to 96 px), both the same size.
+function fitNow(){
+  const vs=[...document.querySelectorAll('#ptNow .v')]; if(!vs.length) return;
+  let px=Math.min(96,Math.max(26,Math.floor($('ptNow').clientWidth*.25)));
+  const fits=()=>vs.every(v=>v.scrollWidth<=v.clientWidth+1);
+  vs.forEach(v=>v.style.fontSize=px+'px');
+  while(px>26&&!fits()){px-=2; vs.forEach(v=>v.style.fontSize=px+'px');}
+}
+addEventListener('resize',()=>fitNow());
 const nowV=(k,v,u)=>`<div><div class="k">${k}</div><div class="v">${v}<small>${u}</small></div></div>`;
 function age(id,fields,everyMin){
   const L=recent.filter(r=>fields.some(f=>r[f]!=null)).pop(), el=$(id+'Age');
@@ -513,6 +525,8 @@ function render(msg){
     if(d.length){mx=num(d.reduce((a,b)=>b.v>a.v?b:a).v); mn=num(d.reduce((a,b)=>b.v<a.v?b:a).v); av=num(d.reduce((a,b)=>a+b.v,0)/d.length);}
     $('ptSt').insertAdjacentHTML('beforeend',`<div class="pgrp tint" style="color:${s.c}"><div class="pgh"><span class="key" style="background:${s.c}"></span>${esc(s.name)}</div><div class="g3">`+stat(mx+'<small> '+tU()+'</small>','24 h max')+stat(mn+'<small> '+tU()+'</small>','24 h min')+stat(av+'<small> '+tU()+'</small>','24 h average')+'</div></div>');
   }
+
+  fitNow();
 
   // Weight: now and the change over the last 24 hours.
   age('pw',[3],+info.wi||60);
