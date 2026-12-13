@@ -23,7 +23,7 @@
 
 // ---- Antenna: 0 = the little ceramic one on the board, 1 = an external antenna on the U.FL plug.
 //      Use an external one if the node sits in a metal or thick wooden box far from the house. ----
-#define USE_EXTERNAL_ANTENNA 0
+#define USE_EXTERNAL_ANTENNA 1
 
 // ---- Battery ----
 #define BATT_DIVIDER       2.0f   // 2 equal resistors halve the voltage
