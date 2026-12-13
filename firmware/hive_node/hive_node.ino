@@ -153,8 +153,7 @@ String addrStr(const DeviceAddress a) { char b[24]; snprintf(b, sizeof b, "%02X%
 // Battery
 // =====================================================================================
 uint16_t batteryMv() {
-  pinMode(PIN_BATT, INPUT);
-  analogSetPinAttenuation(PIN_BATT, ADC_11db);
+  // analogRead sets the pin up itself, at 11 dB (0 to ~3.1 V), the core's default.
   uint32_t s = 0;
   for (int i = 0; i < 16; i++) s += analogReadMilliVolts(PIN_BATT);
   uint32_t mv = (uint32_t)(s / 16 * BATT_DIVIDER);
