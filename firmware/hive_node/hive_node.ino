@@ -514,8 +514,13 @@ void bleSetup() {
         if (hxAverage(48, a)) { calOffset = a; saveCal(); bleMsg = "Scale zeroed."; } else bleMsg = "The scale isn't answering. Check the HX711 wiring.";
       } else if (k == "setlb" || k == "setkg") {
         float want = k == "setlb" ? v / LB_PER_KG : v;
-        if (!calPerKg) bleMsg = "Calibrate first (tare, then a known weight).";
-        else if (v <= 0) bleMsg = "Enter the weight.";
+        if (v <= 0) bleMsg = "Enter the weight.";
+        else if (!calPerKg) {                 // never calibrated: after a tare, this IS the calibration
+          if (!hxAverage(48, a)) bleMsg = "The scale isn't answering.";
+          else { float per = (a - calOffset) / want;
+            if (fabsf(per) < 50) bleMsg = "Hardly any change from zero. Tare with the platform empty first, then put the weight on.";
+            else { calPerKg = per; saveCal(); bleMsg = "Calibrated and saved."; } }
+        }
         else if (hxAverage(48, a)) { calOffset = a - (int32_t)lroundf(want * calPerKg); saveCal(); bleMsg = "Weight set. Calibration kept."; }
         else bleMsg = "The scale isn't answering.";
       } else if (k == "callb" || k == "calkg") {
