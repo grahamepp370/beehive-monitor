@@ -54,6 +54,23 @@ These notes assume **4-wire** load cells (the bar or "S" type, each a full bridg
 - Four 100 kg cells give a 400 kg platform. A strong hive with supers is 60 to 120 kg, so there is lots of headroom for snow, a lid, and a beekeeper leaning on it.
 - In parallel, four 1000 Ω cells look like 250 Ω (13 mA while weighing). Four 350 Ω cells are about 90 Ω (37 mA while weighing). Either is fine because they are only powered for about 2 seconds an hour.
 
+### Model build: two 20 kg cells and two fixed feet
+
+The scale-model hive works with the same firmware, app and HX711. Nothing in the code assumes
+four cells or 100 kg.
+
+- Wire the **two** cells exactly like the table above (each colour ×2 onto its HX711 terminal).
+- Put the two load cells on **diagonally opposite** feet (front-left and back-right, say), with
+  the two fixed feet on the other diagonal. That way the reading hardly changes when the weight
+  sits a bit off-centre. If both cells are on the same side, it changes a lot.
+- Make the fixed feet the **same height** as the loaded ends of the cells, so the model doesn't
+  rock. A thin shim under a fixed foot is fine.
+- Only part of the weight goes through the cells. **Calibration takes care of that** by itself:
+  tare with the model empty, then calibrate with a known weight placed in the **middle** of the
+  model. From then on it shows the whole weight, not just the part on the cells.
+- Two 20 kg cells are plenty for a model: up to ~40 kg on the cells, and about 10 times finer
+  per gram than the 100 kg cells.
+
 **Mechanics matter more than electronics for a good scale:**
 - Each bar cell has one end fixed to the frame and the other end carrying the top board, with the arrow on the cell pointing in the direction of the load (down).
 - The top board must be stiff and must touch the ground frame **only** through the four cells. Leaves, ice or a stick bridging the gap gives wrong readings.
