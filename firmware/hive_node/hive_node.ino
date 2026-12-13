@@ -23,6 +23,7 @@
 #include <esp_now.h>
 #include <esp_sleep.h>
 #include <driver/gpio.h>
+#include <driver/rtc_io.h>
 #include <soc/soc_caps.h>
 #include <Preferences.h>
 #include <OneWire.h>
@@ -582,7 +583,7 @@ void setup() {
   esp_sleep_wakeup_cause_t why = esp_sleep_get_wakeup_cause();
   bool timerWake = (why == ESP_SLEEP_WAKEUP_TIMER);
   bool buttonWake = (why == ESP_SLEEP_WAKEUP_EXT1);
-  pinMode(PIN_BUTTON, INPUT);          // external 100 kΩ pull-up
+  pinMode(PIN_BUTTON, INPUT_PULLUP);   // plus the external 100 kΩ pull-up if fitted
   if ((!timerWake && !buttonWake) || stMagic != STATE_MAGIC) {   // power on or RESET: start fresh
     if (stMagic != STATE_MAGIC) { stChannel = 0; stHubKnown = false; stSeq = 0; }
     stCount = 0;                       // the clock restarted, so old readings' times are lost
@@ -634,6 +635,10 @@ void setup() {
   gpio_deep_sleep_hold_en();
 #endif
   esp_sleep_enable_timer_wakeup(us);
+  // Keep the Setup button pin pulled up while asleep too, so it can't float low and wake the
+  // node every few minutes when the button (or its 100 kΩ resistor) isn't fitted.
+  rtc_gpio_pullup_en((gpio_num_t)PIN_BUTTON);
+  rtc_gpio_pulldown_dis((gpio_num_t)PIN_BUTTON);
   esp_sleep_enable_ext1_wakeup_io(1ULL << PIN_BUTTON, ESP_EXT1_WAKEUP_ANY_LOW);   // Setup button
   esp_deep_sleep_start();
 }
