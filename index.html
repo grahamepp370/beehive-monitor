@@ -59,7 +59,9 @@ label{display:grid;gap:4px;font-size:14px;font-weight:600}
 label em{font-style:normal;font-weight:400;color:var(--mute);font-size:13px}
 input,select{font:inherit;font-size:16px;min-height:44px;padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.banner{background:var(--warn);color:#2a1d0c;border-radius:12px;padding:12px 16px;font-size:15px}
+.banner{background:var(--warn);color:#2a1d0c;border-radius:12px;padding:12px 16px;font-size:15px;display:flex;gap:10px;align-items:flex-start}
+.banner span{flex:1}
+.banner .bx{background:none;border:0;color:inherit;font-size:22px;line-height:1;padding:0 4px;min-height:0;cursor:pointer;opacity:.8}
 .banner.red{background:var(--red);color:#fff}
 .hide{display:none!important}
 footer.copy{text-align:center;font-size:12px;color:var(--mute);padding:0 16px 24px}
@@ -504,6 +506,7 @@ function fitNow(){
   }
 }
 addEventListener('resize',()=>fitNow());
+const dismissed=()=>{try{return JSON.parse(localStorage.getItem('spyDismissed')||'[]')}catch(e){return []}};
 const nowV=(k,v,u)=>`<div><div class="k">${k}</div><div class="v">${v}<small>${u}</small></div></div>`;
 function age(id,fields,everyMin){
   const L=recent.filter(r=>fields.some(f=>r[f]!=null)).pop(), el=$(id+'Age');
@@ -516,7 +519,14 @@ function render(msg){
   const h=H(), day=Date.now()-864e5;
   $('sub').textContent=h.name;
   $('banners').innerHTML='';
-  const banner=(t,red)=>{const d=document.createElement('div');d.className='banner'+(red?' red':'');d.textContent=t;$('banners').appendChild(d);};
+  // key: a dismissable alert; once its × is tapped it stays hidden on this phone.
+  const banner=(t,red,key)=>{
+    if(key&&dismissed().includes(key)) return;
+    const d=document.createElement('div');d.className='banner'+(red?' red':'');
+    const sp=document.createElement('span');sp.textContent=t;d.appendChild(sp);
+    if(key){const x=document.createElement('button');x.className='bx';x.type='button';x.setAttribute('aria-label','Dismiss');x.textContent='×';
+      x.onclick=()=>{const l=dismissed();l.push(key);localStorage.setItem('spyDismissed',JSON.stringify(l.slice(-50)));d.remove();};d.appendChild(x);}
+    $('banners').appendChild(d);};
   if(info.lb) banner('Hive battery low: the node has stopped weighing and reads less often. Charge or swap the 18650 soon.',true);
   if(info.nc) banner('The scale has not been calibrated yet, so no weights are sent. Use the Setup tab.');
 
@@ -538,9 +548,10 @@ function render(msg){
   $('pwNow').innerHTML=nowV('Hive weight',wl?num(wl.v):'--',' '+wU())+nowV('Last 24 h',wl&&w0?sgn(wl.v-w0.v):'--',' '+wU());
   $('pwSt').innerHTML='';
   // A sudden drop between two weighings: an inspection, a harvest... or a swarm.
-  const kg=pts(recent,3,v=>v); let worst=null;
+  // Only drops in the last 24 hours; the banner then goes away by itself (or tap × to hide it).
+  const kg=pts(recent,3,v=>v).filter(x=>x.t>=Date.now()-864e5); let worst=null;
   for(let i=1;i<kg.length;i++){const d=kg[i].v-kg[i-1].v; if(kg[i].t-kg[i-1].t<=5*3600000&&d<=-1.5&&(!worst||d<worst.d)) worst={d,a:kg[i-1].t,b:kg[i].t};}
-  if(worst) banner('Weight fell '+num(wK(-worst.d))+' '+wU()+' between '+when(worst.a)+' and '+when(worst.b)+'. An inspection or harvest? If not, it could be a swarm.');
+  if(worst) banner('Weight fell '+num(wK(-worst.d))+' '+wU()+' between '+when(worst.a)+' and '+when(worst.b)+'. An inspection or harvest? If not, it could be a swarm.',false,'drop'+cur+'@'+(+worst.b));
 
   // Battery: just the latest, no rollups.
   // Outdoor: the hub's own probe, sent along with each hive reading. Now + 24 h rollups.
