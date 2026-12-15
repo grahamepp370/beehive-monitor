@@ -58,7 +58,7 @@ uint8_t hiveNo = HIVE_NUMBER;
 String hiveName, probe1Name, probe2Name, tsChannel, tsReadKey;
 int32_t calOffset = 0;      // raw HX711 value with the empty platform
 float   calPerKg  = 0;      // raw counts per kg (0 = not calibrated)
-float   battCal   = 1.0f;   // battery reading correction (meter / ADC), set from the app
+float   battCal   = BATT_CAL_DEFAULT;   // battery reading correction (meter / ADC), set from the app
 
 OneWire ow(PIN_ONEWIRE);
 DallasTemperature ds(&ow);
@@ -314,8 +314,8 @@ void loadCal() {
   prefs.begin("hive", true);
   calOffset = prefs.getInt("off", 0);
   calPerKg  = prefs.getFloat("perkg", 0);
-  battCal   = prefs.getFloat("bcal", 1.0f);
-  if (!(battCal > 0.8f && battCal < 1.25f)) battCal = 1.0f;
+  battCal   = prefs.getFloat("bcal", BATT_CAL_DEFAULT);
+  if (!(battCal > 0.8f && battCal < 1.25f)) battCal = BATT_CAL_DEFAULT;
   hiveNo     = prefs.getUChar("no", HIVE_NUMBER);
   hiveName   = prefs.getString("name", "Hive " + String(hiveNo));
   probe1Name = prefs.getString("p1", "Probe 1");
