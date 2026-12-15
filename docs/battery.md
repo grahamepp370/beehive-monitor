@@ -1,12 +1,42 @@
 # Battery life on one 18650, Saskatchewan edition
 
-These numbers are estimates from data sheets, not measurements. Measure the real sleep current
-once (see the end of this page) to firm them up.
+## The real-world answer: about 1 year per charge. Charge it every fall.
+
+The table further down is the "everything goes to plan" number (1.8 years at the default
+30 min / 60 min). For a box **bolted to the outside of the hive and wrapped under the winter
+cover in Saskatchewan**, plan on:
+
+| | Per day | One charge lasts |
+|---|---|---|
+| **Realistic** (radio on longer than the data sheet says, a few resends, sleep 30 µA) | about 4 mAh | **about 12 to 14 months** |
+| Pessimistic (weak hub signal, many resends, sleep 50 µA, lots of Bluetooth visits) | about 6 mAh | about 9 months |
+
+**Charge the 18650 to full every fall (late September or October), indoors.** A full charge
+then carries it through the whole winter with lots to spare: November to March uses only about
+600 mAh, roughly a quarter of the cell, and the cold never gets near the bottom of the battery.
+Leaving it two winters on one charge is what gets you into trouble: by the second winter it's
+about half empty, and a half-empty cell at −30 °C sags below the 3.4 V cut-off on every radio burst.
+
+**What the winter wrap does for you:** against the hive body and under the cover, the box sits
+roughly 10 to 20 °C warmer than the open air (the colony's heat leaks out through the walls). So in
+a −40 °C snap the cell sees more like −20 to −30 °C, and on an ordinary −15 °C day it's near
+−5 °C. That's the difference between "low battery" warnings in every cold snap and none.
+
+Two things to watch with the wrap:
+- **Foil-faced covers block the radio.** Some winter wraps have a reflective foil or metal layer.
+  The node's external antenna must poke **out through the wrap**, not sit under it.
+  Plain foam or tar-paper wraps only cost a little signal.
+- **Moisture.** Condensation collects under wraps. Keep the cable glands tight and the drip loops
+  pointing down, and put a small silica-gel pack in the box.
+
+These numbers are estimates from data sheets and experience with similar nodes, not
+measurements of this one. Measuring the real sleep current once (see the end of this page)
+firms them up, and the app's battery plot will tell you the truth after a month.
+
+## The data-sheet numbers
 
 The short version: **the 18650's own slow self-drain and the winter cold cost more than taking
 readings does.** How often the node samples matters, but less than you'd think.
-
-## Estimates
 
 | Temperature / weight every | Node uses per day | Per day, everything included | Estimated life | 6 h plot shows |
 |---|---|---|---|---|
