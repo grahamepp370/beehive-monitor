@@ -58,6 +58,7 @@ uint8_t hiveNo = HIVE_NUMBER;
 String hiveName, probe1Name, probe2Name, tsChannel, tsReadKey;
 int32_t calOffset = 0;      // raw HX711 value with the empty platform
 float   calPerKg  = 0;      // raw counts per kg (0 = not calibrated)
+float   battCal   = 1.0f;   // battery reading correction (meter / ADC), set from the app
 
 OneWire ow(PIN_ONEWIRE);
 DallasTemperature ds(&ow);
@@ -157,7 +158,7 @@ uint16_t batteryMv() {
   // analogRead sets the pin up itself, at 11 dB (0 to ~3.1 V), the core's default.
   uint32_t s = 0;
   for (int i = 0; i < 16; i++) s += analogReadMilliVolts(PIN_BATT);
-  uint32_t mv = (uint32_t)(s / 16 * BATT_DIVIDER);
+  uint32_t mv = (uint32_t)(s / 16 * BATT_DIVIDER * battCal);
   return mv < 1000 ? 0 : mv;           // 0 = divider not fitted
 }
 
@@ -313,6 +314,8 @@ void loadCal() {
   prefs.begin("hive", true);
   calOffset = prefs.getInt("off", 0);
   calPerKg  = prefs.getFloat("perkg", 0);
+  battCal   = prefs.getFloat("bcal", 1.0f);
+  if (!(battCal > 0.8f && battCal < 1.25f)) battCal = 1.0f;
   hiveNo     = prefs.getUChar("no", HIVE_NUMBER);
   hiveName   = prefs.getString("name", "Hive " + String(hiveNo));
   probe1Name = prefs.getString("p1", "Probe 1");
@@ -531,6 +534,12 @@ void bleSetup() {
         else { float per = (a - calOffset) / known;
           if (fabsf(per) < 50) bleMsg = "Hardly any change from zero. Tare with the platform empty first, then put the weight on.";
           else { calPerKg = per; saveCal(); bleMsg = "Calibrated and saved."; } }
+      } else if (k == "batt") {             // "batt=4.12": the battery voltage measured with a meter
+        float raw = batteryMv() / battCal / 1000.0f;
+        if (raw < 1.0f) bleMsg = "No battery reading. Is the divider on D0 fitted?";
+        else if (v / raw < 0.8f || v / raw > 1.25f) bleMsg = "That's too far from what it reads (" + String(raw, 2) + " V). Check the meter and try again.";
+        else { battCal = v / raw; prefs.begin("hive", false); prefs.putFloat("bcal", battCal); prefs.end();
+               bleMsg = "Battery reading corrected and saved (now " + String(batteryMv() / 1000.0f, 2) + " V)."; }
       } else if (k == "send") {
         hxSleep();
         HiveReading m = measure(true); keep(m);

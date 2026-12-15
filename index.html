@@ -204,6 +204,14 @@ legend{font-weight:700;padding:0 6px}
         <div class="row"><button class="main" id="bCalB" disabled>Calibrate</button></div>
       </form>
     </details>
+    <details style="margin-top:18px">
+      <summary>Battery reading correction</summary>
+      <p class="note">If the battery voltage shown differs from a multimeter across the 18650, measure it and enter what the meter says. The node corrects its readings from then on.</p>
+      <form id="fBatt" autocomplete="off">
+        <label><span>Meter reading, V</span><input id="bBattV" type="number" step="0.01" min="2.5" max="4.4" inputmode="decimal"></label>
+        <div class="row"><button class="main" id="bBattB" disabled>Correct battery reading</button></div>
+      </form>
+    </details>
   </section>
 
   <section class="card">
@@ -241,7 +249,7 @@ const fT=c=>c==null?'--':c.toFixed(1)+' °C';
 const unitLabels=()=>{for(const e of document.querySelectorAll('.wuL')) e.textContent=U().wu;};
 window.spyUnitsChanged=unitLabels;
 const say=t=>{$('bMsg').textContent=t;};
-const btns=['bSend','bSleep','bTare','bSetB','bCalB','cName','cP1','cP2','cNo','cCh','cKey','cSave'];
+const btns=['bSend','bSleep','bTare','bSetB','bCalB','bBattB','cName','cP1','cP2','cNo','cCh','cKey','cSave'];
 
 function setConnected(on){
   for(const b of btns) $(b).disabled=!on;
@@ -298,6 +306,8 @@ unitLabels();
 $('fTare').onsubmit=e=>{e.preventDefault(); say('Taring… keep off the platform.'); send('tare').catch(x=>say(x.message));};
 $('fSet').onsubmit=e=>{e.preventDefault(); const v=parseFloat($('bSetV').value); if(!(v>0)){say('Enter the weight in '+U().wu+'.');return;}
   say('Setting…'); send((U().wu==='lb'?'setlb=':'setkg=')+v).catch(x=>say(x.message));};
+$('fBatt').onsubmit=e=>{e.preventDefault(); const v=parseFloat($('bBattV').value); if(!(v>=2.5&&v<=4.4)){say('Enter the voltage from the meter, e.g. 4.12.');return;}
+  say('Correcting…'); send('batt='+v).catch(x=>say(x.message));};
 $('fCal').onsubmit=e=>{e.preventDefault(); const v=parseFloat($('bCalV').value); if(!(v>0)){say('Enter the known weight in '+U().wu+'.');return;}
   say('Calibrating… keep still.'); send((U().wu==='lb'?'callb=':'calkg=')+v).catch(x=>say(x.message));};
 $('bSend').onclick=()=>{say('Measuring and sending…'); send('send').catch(x=>say(x.message));};
