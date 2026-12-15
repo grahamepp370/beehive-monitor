@@ -34,6 +34,7 @@
 #define SETUP_HIVES     4        // how many Write API Key boxes the setup page shows
 
 String wifiSsid, wifiPass;
+void (*portalTick)() = nullptr;   // e.g. Bluetooth setup, kept running while the setup network is up
 String hiveKey[MAX_HIVE_KEYS + 1];   // [1..8]
 
 static const char *compiledKey(uint8_t n) {
@@ -134,6 +135,7 @@ void runSetupPortal() {
   uint32_t t0 = millis();
   while (!wifiSsid.length() || millis() - t0 < PORTAL_MINUTES * 60000UL) {
     dns.processNextRequest(); web.handleClient();
+    if (portalTick) portalTick();
     if (WiFi.scanComplete() == WIFI_SCAN_FAILED) WiFi.scanNetworks(true);
     delay(5);
   }

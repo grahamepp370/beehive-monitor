@@ -24,6 +24,7 @@
 #include <time.h>
 #include "config.h"
 #include "hub_settings.h"
+#include "hub_ble.h"
 #if USE_OUTDOOR_PROBE
 #include <OneWire.h>
 #include <DallasTemperature.h>
@@ -165,6 +166,8 @@ void setup() {
   settingsLoad();
   pinMode(SETUP_PIN, INPUT_PULLUP);
   delay(50);
+  hubBleBegin();                                     // Bluetooth setup from the app (Hub Setup tab)
+  portalTick = hubBleTick;
   if (!wifiSsid.length() || digitalRead(SETUP_PIN) == LOW) runSetupPortal();   // never returns
   WiFi.mode(WIFI_STA);
   WiFi.setSleep(false);                              // radio always listening, or ESP-NOW messages get missed
@@ -191,9 +194,15 @@ void loop() {
   wifiKeepUp();
   // Never joined the WiFi since starting? After 2 minutes, open the setup network
   // (the password may have changed). It restarts on its own after 10 minutes.
-  static bool everUp = false;
-  if (WiFi.status() == WL_CONNECTED) everUp = true;
-  else if (!everUp && millis() > 120000) runSetupPortal();
+  // Lost it for 10 minutes later on (router changed?): the same setup network.
+  // Bluetooth setup (Hub Setup tab in the app) also comes on after a minute without WiFi.
+  static bool everUp = false; static uint32_t downSince = 0;
+  if (WiFi.status() == WL_CONNECTED) { everUp = true; downSince = 0; }
+  else {
+    if (!downSince) downSince = millis() | 1;
+    if ((!everUp && millis() > 120000) || millis() - downSince > 10UL * 60000) runSetupPortal();
+  }
+  hubBleTick();
   outdoorTick();
   static uint8_t lastCh = 0;
   if (WiFi.status() == WL_CONNECTED && wifiChannel() != lastCh) { lastCh = wifiChannel(); Serial.printf("On WiFi channel %u\n", lastCh); }
@@ -203,6 +212,7 @@ void loop() {
     portENTER_CRITICAL(&qLock); p = q[qHead]; portEXIT_CRITICAL(&qLock);
     lastPost = millis();
     if (postOne(p)) {
+      postsOk++; lastPostTxt = "hive " + String(p.r.hive) + " #" + String(p.r.seq); lastPostMs = millis();
       portENTER_CRITICAL(&qLock);
       if (qLen && q[qHead].r.seq == p.r.seq && q[qHead].r.hive == p.r.hive) { qHead = (qHead + 1) % QUEUE_MAX; qLen = qLen - 1; }
       portEXIT_CRITICAL(&qLock);

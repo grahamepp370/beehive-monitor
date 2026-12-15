@@ -79,8 +79,14 @@ Optional check: click **Disconnect**, then under **Console** click **Start** and
 4. Wire it into its box ([wiring](docs/wiring.md#hub-plugs-into-120-v)) and plug it in where WiFi
    is good, ideally on the bee-yard side of the house.
 
-These are kept inside the hub, never in a file or on GitHub. To change them later (new WiFi
-password, another hive), hold the XIAO's BOOT button while plugging the hub in. If the hub can't
+These are kept inside the hub, never in a file or on GitHub.
+
+**Changing them later without opening the box:** use the app's **Hub Setup** tab over Bluetooth.
+The hub's Bluetooth ("SwarmSpy Hub") is on for 15 minutes after it's powered up (switch its
+outlet off and on), and also comes on by itself whenever it has lost the WiFi for a minute.
+There you can pick the WiFi, change its password, and add or change each hive's Write key.
+If the WiFi stays down for 10 minutes, the hub also opens the SwarmSpy-Hub setup network.
+(Holding the XIAO's BOOT button while plugging it in still works too.) If the hub can't
 join the WiFi for 2 minutes after starting, it opens the setup network by itself for 10 minutes,
 then tries the WiFi again.
 

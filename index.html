@@ -122,7 +122,8 @@ legend{font-weight:700;padding:0 6px}
 </header>
 <nav class="tabs" aria-label="Hives">
   <span id="hiveTabs" style="display:contents"></span>
-  <a href="#setup" id="tabSetup">Setup</a>
+  <a href="#setup" id="tabSetup">Hive Node Setup</a>
+  <a href="#hub" id="tabHub">Hub Setup</a>
 </nav>
 
 <!-- ===== one hive, live from ThingSpeak ===== -->
@@ -136,10 +137,7 @@ legend{font-weight:700;padding:0 6px}
 
 <!-- ===== Setup: the hive node over Bluetooth ===== -->
 <main id="setupView" class="hide">
-  <div id="nobt" class="banner hide wide">
-    This browser can't use Bluetooth. Open this page in <b>Chrome</b> or <b>Edge</b> on a computer or Android phone.
-    On an iPhone, use the free <b>Bluefy</b> browser app.
-  </div>
+  <div class="banner hide wide nobt"><span>This browser can't use Bluetooth. Open this page in <b>Chrome</b> or <b>Edge</b> on a computer or Android phone. On an iPhone, use the free <b>Bluefy</b> browser app.</span></div>
   <section class="card hero" aria-live="polite">
     <div class="cardhead"><h2 id="bName">Hive node</h2><span class="state" id="bState">offline</span></div>
     <ol class="steps" id="bHow">
@@ -171,7 +169,7 @@ legend{font-weight:700;padding:0 6px}
         <label>Hive name <em>Shown on the tab, e.g. "Back fence". Up to 23 characters.</em><input id="cName" maxlength="23" disabled></label>
         <label>Probe 1 name<input id="cP1" maxlength="15" placeholder="Probe 1" disabled></label>
         <label>Probe 2 name<input id="cP2" maxlength="15" placeholder="Probe 2" disabled></label>
-        <label>Hive number <em>1 to 8. Each hive needs its own, listed in the hub's config.h.</em><input id="cNo" type="number" min="1" max="8" step="1" disabled></label>
+        <label>Hive number <em>1 to 8. Each hive needs its own; give the hub that hive's Write key on the Hub Setup tab.</em><input id="cNo" type="number" min="1" max="8" step="1" disabled></label>
       </fieldset>
       <fieldset><legend>ThingSpeak channel for this hive</legend>
         <label>Channel ID<input id="cCh" inputmode="numeric" spellcheck="false" disabled></label>
@@ -232,6 +230,51 @@ legend{font-weight:700;padding:0 6px}
     </details>
   </section>
 </main>
+
+<!-- ===== Hub Setup: the base station over Bluetooth ===== -->
+<main id="hubView" class="hide">
+  <div class="banner wide"><span><b>This is not for setting up individual hives.</b> It is for setting up the base station hub: its WiFi and the ThingSpeak Write keys it posts with.</span></div>
+  <div class="banner hide wide nobt"><span>This browser can't use Bluetooth. Open this page in <b>Chrome</b> or <b>Edge</b> on a computer or Android phone. On an iPhone, use the free <b>Bluefy</b> browser app.</span></div>
+  <section class="card hero" aria-live="polite">
+    <div class="cardhead"><h2 id="hName">Hub</h2><span class="state" id="hState">offline</span></div>
+    <ol class="steps" id="hHow">
+      <li>Switch the hub's outlet off and on. Its Bluetooth is on for 15 minutes after that.
+        (It also turns on by itself if the hub loses the WiFi for a minute.)</li>
+      <li>Tap <b>Connect to the hub</b> and pick <b>SwarmSpy Hub</b>.</li>
+    </ol>
+    <div class="row"><button class="main" id="hConnect">Connect to the hub</button></div>
+    <div class="grid" style="margin-top:14px">
+      <div class="stat"><b id="hWifi" style="font-size:18px;white-space:normal">--</b><span>WiFi</span></div>
+      <div class="stat"><b id="hSig">--</b><span>Signal</span></div>
+      <div class="stat"><b id="hPosts">--</b><span>Readings posted since start</span></div>
+      <div class="stat"><b id="hLast" style="font-size:18px;white-space:normal">--</b><span>Last posted</span></div>
+    </div>
+    <div class="msg" id="hMsg"></div>
+  </section>
+
+  <section class="card">
+    <h2>House WiFi</h2>
+    <form id="fHubWifi" autocomplete="off">
+      <label>WiFi name<input id="hSsid" list="hNets" spellcheck="false" autocapitalize="off" disabled><datalist id="hNets"></datalist></label>
+      <div class="row"><button type="button" id="hScan" disabled>Find networks</button></div>
+      <label>WiFi password <em>Leave blank to keep the saved one.</em><input id="hPass" type="password" autocomplete="off" disabled></label>
+      <div class="row"><button class="main" id="hSaveWifi" disabled>Save and restart hub</button></div>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>ThingSpeak Write keys</h2>
+    <p class="note">One per hive: the hive's channel, <b>API Keys</b> tab, <b>Write API Key</b>. They stay inside the hub. Type a single - to remove a hive.</p>
+    <form id="fHubKeys" autocomplete="off">
+      <label>Hive 1<input id="hK1" spellcheck="false" autocapitalize="characters" disabled></label>
+      <label>Hive 2<input id="hK2" spellcheck="false" autocapitalize="characters" disabled></label>
+      <label>Hive 3<input id="hK3" spellcheck="false" autocapitalize="characters" disabled></label>
+      <label>Hive 4<input id="hK4" spellcheck="false" autocapitalize="characters" disabled></label>
+      <div class="row"><button class="main" id="hSaveKeys" disabled>Save keys</button></div>
+    </form>
+  </section>
+</main>
+
 <footer class="copy">&copy; 2026 Graham Epp &ndash; Made with love for his dad</footer>
 
 <script>
@@ -240,7 +283,7 @@ legend{font-weight:700;padding:0 6px}
 const SVC='68697665-0000-4b5a-9e1a-73776172796d', CMD='68697665-0001-4b5a-9e1a-73776172796d', STA='68697665-0002-4b5a-9e1a-73776172796d', CFG='68697665-0003-4b5a-9e1a-73776172796d';
 const $=id=>document.getElementById(id), enc=new TextEncoder(), dec=new TextDecoder();
 let dev=null, cmdC=null, staC=null, cfgC=null, cfg=null, chain=Promise.resolve(), poll=0;
-if(!navigator.bluetooth) $('nobt').classList.remove('hide');
+if(!navigator.bluetooth) for(const e of document.querySelectorAll('.nobt')) e.classList.remove('hide');
 // GATT operations must not overlap, so everything goes through one chain.
 const q=fn=>(chain=chain.then(fn,fn));
 const send=line=>q(()=>cmdC.writeValueWithResponse?cmdC.writeValueWithResponse(enc.encode(line)):cmdC.writeValue(enc.encode(line)));
@@ -315,6 +358,71 @@ $('bSleep').onclick=()=>send('sleep').then(()=>setTimeout(()=>dev?.gatt.connecte
 }
 </script>
 
+<script>
+// ======================= Bluetooth: the hub (Hub Setup tab) =======================
+{
+const SVC='68697665-0010-4b5a-9e1a-73776172796d', CMD='68697665-0011-4b5a-9e1a-73776172796d', STA='68697665-0012-4b5a-9e1a-73776172796d';
+const $=id=>document.getElementById(id), enc=new TextEncoder(), dec=new TextDecoder();
+let dev=null, cmdC=null, staC=null, chain=Promise.resolve(), poll=0, last=null, netsShown='';
+const q=fn=>(chain=chain.then(fn,fn));
+const send=line=>q(()=>cmdC.writeValueWithResponse?cmdC.writeValueWithResponse(enc.encode(line)):cmdC.writeValue(enc.encode(line)));
+const say=t=>{$('hMsg').textContent=t;};
+const ctl=['hSsid','hScan','hPass','hSaveWifi','hK1','hK2','hK3','hK4','hSaveKeys'];
+const ago=s=>s<0?'none yet':s<90?'just now':s<5400?Math.round(s/60)+' min ago':Math.round(s/3600)+' h ago';
+function setConnected(on){
+  for(const c of ctl) $(c).disabled=!on;
+  $('hConnect').textContent=on?'Disconnect':'Connect to the hub';
+  $('hState').className='state'+(on?' ok':''); $('hState').textContent=on?'connected':'offline';
+  $('hHow').classList.toggle('hide',on);
+  if(!on){clearInterval(poll); last=null;}
+}
+function show(s){
+  const first=!last; last=s;
+  $('hName').textContent='Hub · firmware '+s.fw;
+  $('hWifi').textContent=s.wifi?'On '+(s.ssid||'WiFi'):(s.ssid?'Not joined ('+s.ssid+')':'Not set up');
+  $('hSig').textContent=s.wifi?s.rssi+' dBm':'--';
+  $('hPosts').textContent=s.posts;
+  $('hLast').textContent=s.ago<0?'none yet':ago(s.ago)+' ('+s.last+')';
+  if(first&&!$('hSsid').value) $('hSsid').value=s.ssid||'';
+  $('hPass').placeholder=s.pass?'saved':'';
+  for(let n=1;n<=4;n++){const h=(s.hives||[]).find(x=>x.n===n); $('hK'+n).placeholder=h?'saved, ends in '+h.end:'not used';}
+  if(s.nets){const k=JSON.stringify(s.nets); if(k!==netsShown){netsShown=k; $('hNets').innerHTML=''; for(const n of s.nets){const o=document.createElement('option'); o.value=n; $('hNets').appendChild(o);}}}
+  if(s.m) say(s.m);
+}
+async function readStatus(){try{show(JSON.parse(dec.decode(await q(()=>staC.readValue()))));}catch(_){}}
+$('hConnect').onclick=async()=>{
+  if(dev?.gatt.connected){dev.gatt.disconnect();return;}
+  if(!navigator.bluetooth){say("This browser can't use Bluetooth.");return;}
+  try{
+    dev=await navigator.bluetooth.requestDevice({filters:[{services:[SVC]}]});
+    dev.addEventListener('gattserverdisconnected',()=>setConnected(false));
+    say('Connecting…');
+    const s=await (await dev.gatt.connect()).getPrimaryService(SVC);
+    cmdC=await s.getCharacteristic(CMD); staC=await s.getCharacteristic(STA);
+    setConnected(true); say('Connected to the hub.');
+    await readStatus(); poll=setInterval(readStatus,1000);
+  }catch(e){ if(e.name!=='NotFoundError') say('Could not connect: '+e.message+'. Switch the hub\'s outlet off and on, then try again within 15 minutes.'); }
+};
+$('hScan').onclick=()=>{say('Looking for WiFi networks…'); send('scan').catch(x=>say(x.message));};
+$('fHubWifi').onsubmit=async e=>{
+  e.preventDefault();
+  const ssid=$('hSsid').value.trim(), pass=$('hPass').value;
+  if(!ssid){say('Enter the WiFi name.');return;}
+  try{ if(!last||ssid!==last.ssid) await send('ssid='+ssid); if(pass) await send('pass='+pass);
+    if(last&&ssid===last.ssid&&!pass){say('Nothing changed.');return;}
+    await send('save'); $('hPass').value=''; say('Saved. The hub is restarting to join the WiFi. Reconnect in a minute to check.');
+  }catch(x){say(x.message);}
+};
+$('fHubKeys').onsubmit=async e=>{
+  e.preventDefault(); let n=0;
+  try{ for(let i=1;i<=4;i++){const v=$('hK'+i).value.trim().toUpperCase(); if(!v) continue;
+      if(v!=='-'&&!/^[A-Z0-9]{16}$/.test(v)){say('Hive '+i+': a Write API Key is 16 letters and numbers.');return;}
+      await send('k'+i+'='+v); $('hK'+i).value=''; n++; }
+    say(n?'Saving…':'Type a key in a box first.');
+  }catch(x){say(x.message);}
+};
+}
+</script>
 <script>
 // ======================= Hives, live from ThingSpeak =======================
 {
@@ -680,17 +788,18 @@ function fillTabs(){
   fillPhone();
 }
 function markTabs(){
-  const setup=location.hash==='#setup';
+  const hub=location.hash==='#hub', setup=location.hash==='#setup'||hub;
   for(const a of $('hiveTabs').children){const on=!setup&&+a.dataset.h===cur; on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'); if(on)a.scrollIntoView({inline:'nearest',block:'nearest'});}
-  setup?$('tabSetup').setAttribute('aria-current','page'):$('tabSetup').removeAttribute('aria-current');
+  for(const [id,on] of [['tabSetup',location.hash==='#setup'],['tabHub',hub]]) on?$(id).setAttribute('aria-current','page'):$(id).removeAttribute('aria-current');
 }
 function route(){
-  let setup=location.hash==='#setup'; const m=/^#h(\d+)$/.exec(location.hash);
-  if(!setup&&!hives.length){location.replace('#setup'); return;}
+  const hub=location.hash==='#hub', setup=location.hash==='#setup'; const m=/^#h(\d+)$/.exec(location.hash);
+  if(!setup&&!hub&&!hives.length){location.replace('#setup'); return;}
   if(m&&hives.some(h=>h.id===+m[1])&&+m[1]!==cur){cur=+m[1]; localStorage.setItem('spyHive',cur); recent=[]; info={};}
   markTabs();
-  $('hiveView').classList.toggle('hide',setup); $('setupView').classList.toggle('hide',!setup);
+  $('hiveView').classList.toggle('hide',setup||hub); $('setupView').classList.toggle('hide',!setup); $('hubView').classList.toggle('hide',!hub);
   $('connect').classList.toggle('hide',!setup);
+  if(hub){$('sub').textContent='Base station hub setup over Bluetooth'; return;}
   if(setup){$('sub').textContent=hives.length?'Hive setup over Bluetooth':'Start here: connect to your first hive'; return;}
   requestAnimationFrame(fitNow);
   load();
@@ -728,11 +837,11 @@ $('fAdd').onsubmit=e=>{
   $('aCh').value=$('aKey').value=$('aUrl').value=''; location.hash='#h'+id;   // the hive's own name arrives with its data
 };
 let rz=0; addEventListener('resize',()=>{clearTimeout(rz); rz=setTimeout(()=>{for(const id in PANELS) drawPanel(id);},150);});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&location.hash!=='#setup'&&Date.now()-fetchedAt>60000) load();});
-setInterval(()=>{if(!document.hidden&&location.hash!=='#setup') load();},300000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&/^#h\d+$/.test(location.hash)&&Date.now()-fetchedAt>60000) load();});
+setInterval(()=>{if(!document.hidden&&/^#h\d+$/.test(location.hash)) load();},300000);
 fillTabs();
 const firstHash=location.hash;
-if(!/^#(h\d+|setup)$/.test(location.hash)) location.replace(hives.length?'#h'+cur:'#setup'); else route();
+if(!/^#(h\d+|setup|hub)$/.test(location.hash)) location.replace(hives.length?'#h'+cur:'#setup'); else route();
 // Then pick up the shared hive list; a phone opening the link for the first time goes straight to the hives.
 loadShared().then(changed=>{
   if(!changed) return;
@@ -750,7 +859,7 @@ if('serviceWorker' in navigator){
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
     document.addEventListener('visibilitychange',()=>{if(!document.hidden) reg.update().catch(()=>{});});
   }).catch(()=>{});
-  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded&&location.hash!=='#setup'){reloaded=true; location.reload();}});
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded&&!/^#(setup|hub)$/.test(location.hash)){reloaded=true; location.reload();}});
 }
 (()=>{let ask=null;const b=document.getElementById('install');
  addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;b.classList.remove('hide')});
