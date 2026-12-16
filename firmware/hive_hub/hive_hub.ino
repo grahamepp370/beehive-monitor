@@ -105,10 +105,11 @@ bool timeOk() { return time(nullptr) > 1700000000; }
 
 // Rough charge left in a Li-ion cell from its resting voltage.
 int batteryPct(uint16_t mv) {
-  static const uint16_t v[] = {3300, 3500, 3600, 3700, 3750, 3800, 3850, 3900, 4000, 4100, 4200};
-  static const uint8_t  p[] = {   0,    5,   10,   20,   30,   40,   50,   60,   75,   90,  100};
+  // Same curve as the app (4.10 V resting = full). The app works out % from the voltage itself.
+  static const uint16_t v[] = {3300, 3500, 3600, 3700, 3750, 3800, 3850, 3900, 3950, 4000, 4050, 4100};
+  static const uint8_t  p[] = {   0,    5,   10,   25,   35,   45,   55,   65,   75,   83,   92,  100};
   if (mv <= v[0]) return 0;
-  for (int i = 1; i < 11; i++) if (mv <= v[i]) return p[i-1] + (p[i] - p[i-1]) * (mv - v[i-1]) / (v[i] - v[i-1]);
+  for (int i = 1; i < 12; i++) if (mv <= v[i]) return p[i-1] + (p[i] - p[i-1]) * (mv - v[i-1]) / (v[i] - v[i-1]);
   return 100;
 }
 

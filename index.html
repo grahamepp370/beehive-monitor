@@ -625,6 +625,13 @@ function fitNow(){
 }
 addEventListener('resize',()=>fitNow());
 const dismissed=()=>{try{return JSON.parse(localStorage.getItem('spyDismissed')||'[]')}catch(e){return []}};
+// Charge from the resting voltage of a Li-ion 18650 (a few hours off the charger, 4.10 V+ = full).
+// Worked out here, not by the hub, so the curve can change without reflashing anything.
+function battPct(v){
+  const V=[3.30,3.50,3.60,3.70,3.75,3.80,3.85,3.90,3.95,4.00,4.05,4.10], P=[0,5,10,25,35,45,55,65,75,83,92,100];
+  if(v<=V[0]) return 0; if(v>=V[V.length-1]) return 100;
+  for(let i=1;i<V.length;i++) if(v<=V[i]) return Math.round(P[i-1]+(P[i]-P[i-1])*(v-V[i-1])/(V[i]-V[i-1]));
+}
 const nowV=(k,v,u)=>`<div><div class="k">${k}</div><div class="v">${v}<small>${u}</small></div></div>`;
 function age(id,fields,everyMin){
   const L=recent.filter(r=>fields.some(f=>r[f]!=null)).pop(), el=$(id+'Age');
@@ -681,7 +688,7 @@ function render(msg){
     $('poSt').innerHTML=`<div class="pgrp tint" style="color:var(--s2)"><div class="pgh"><span class="key" style="background:var(--s2)"></span>Outdoor</div><div class="g3">`+stat(mx+'<small> '+tU()+'</small>','24 h max')+stat(mn+'<small> '+tU()+'</small>','24 h min')+stat(av+'<small> '+tU()+'</small>','24 h average')+'</div></div>'; }
   age('pb',[4],+info.ti||60);
   const b=recent.filter(r=>r[4]!=null).pop();
-  $('pbNow').innerHTML=nowV('Battery',b?num(b[4],2):'--',' V')+nowV('Charge',b&&b[5]!=null?Math.round(b[5]):'--','%')+nowV('Signal',b&&b[6]!=null?num(b[6],0):'--',' dBm');
+  $('pbNow').innerHTML=nowV('Battery',b?num(b[4],2):'--',' V')+nowV('Charge',b&&b[4]!=null?battPct(b[4]):'--','%')+nowV('Signal',b&&b[6]!=null?num(b[6],0):'--',' dBm');
   fitNow();
   $('pbSt').innerHTML='';
 
