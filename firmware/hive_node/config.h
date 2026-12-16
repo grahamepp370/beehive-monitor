@@ -27,8 +27,8 @@
 
 // ---- Battery ----
 #define BATT_DIVIDER       2.0f   // 2 equal resistors halve the voltage
-#define BATT_CAL_DEFAULT   1.04f  // reading correction until one is set from a meter in the app.
-                                  // 1.04 from Graham's charge curve (full cell read 3.99 V, real ~4.15 V)
+#define BATT_CAL_DEFAULT   1.033f // reading correction until one is set from a meter in the app.
+                                  // 1.033 measured by Graham: meter 4.11 V, node read 3.98 V (Dec 15)
 #define BATT_LOW_MV        3400   // below this: weight readings stop, temperature every 3 hours
 #define BATT_EMPTY_MV      3150   // below this: one reading a day until it is charged
 
